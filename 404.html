@@ -82,6 +82,25 @@
   })(window.location);
 </script>
   <meta name="theme-color" content="#1f4e79">
+  <script>
+  /* Customer register design: "word" (MS Word style) or "classic" (original). Chosen in the admin app
+     (Public due tab -> Customer register design), saved in the public doc site_public/ui-style. Default: word. */
+  (function () {
+    var K = 'rgce_reg_style', root = document.documentElement;
+    function set(v) { v = v === 'classic' ? 'classic' : 'word'; root.setAttribute('data-reg-style', v); try { localStorage.setItem(K, v); } catch (e) {} }
+    var c = null; try { c = localStorage.getItem(K); } catch (e) {}
+    root.setAttribute('data-reg-style', c === 'classic' ? 'classic' : 'word');   /* last known design, so the page never flashes */
+    function pull() {
+      if (!/^https?:$/.test(location.protocol)) return;
+      fetch('https://firestore.googleapis.com/v1/projects/rgce-sparkdesk-2/databases/(default)/documents/site_public/ui-style?key=AIzaSyCZOUCY2_19d6g5pnuVmEi1prfc-wBeN9w', { cache: 'no-store' })
+        .then(function (r) { if (r.status === 404) { set('word'); return null; } return r.ok ? r.json() : null; })
+        .then(function (d) { if (d && d.fields && d.fields.registerStyle) set(d.fields.registerStyle.stringValue); })
+        .catch(function () {});
+    }
+    pull();
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
+  })();
+  </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23fff' stroke='%230f2d4a' stroke-opacity='.25' stroke-width='2'/%3E%3Ctext x='32' y='38.5' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-weight='800' font-size='18' fill='%230f2d4a'%3ERGCE%3C/text%3E%3C/svg%3E">
   <title>RGCE SparkDesk – Customer Management System</title>
 
@@ -642,6 +661,7 @@
     }
     .pagination-pages button:hover { background: var(--bg); border-color: var(--border-strong); }
     .pagination-pages button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
     .page-size-select { border: 1px solid var(--border-strong); padding: 5px 8px; font-size: 12px; background: var(--input-bg); color: var(--text); border-radius: 4px; font-family: inherit; }
 
     .modal-overlay {
@@ -2315,6 +2335,7 @@ html[data-dcu-view="whatsapp"] #rgceHub,html[data-dcu-view="whatsapp"] .official
             </select>
           </div>
         </div>
+        <div class="wd-note-row"><span class="wd-note"><svg class="wd-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="2.5" fill="#2b579a"/><path d="M6 8.2l1.8 7.6h1.5l1.2-4.6 1.2 4.6h1.5l1.8-7.6h-1.5l-1.1 5-1.3-5h-1.2l-1.3 5-1.1-5z" fill="#fff"/></svg>Customer register table made with the help of <a href="https://www.microsoft.com/microsoft-365/word" target="_blank" rel="noopener">Microsoft Word</a></span></div>
       </div>
       <section class="dcu-cta" data-no-bn>
         <div><h2 data-dcu="ctaT">Everything for the shop, in one place</h2><p data-dcu="ctaP">Add customers, create invoices and keep backups from this page. The customer register has its own page.</p></div>
@@ -10271,6 +10292,139 @@ html:not([data-dcu-view="customers"]) .dcu-home-grid{grid-template-columns:1fr}
 @media (prefers-reduced-motion:reduce){#rgceHub *,#rgceHub *::before,#rgceHub *::after,#rgceSplash *{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}#rgceHub .rv{opacity:1;transform:none}}
 @media (max-width:600px){#rgceHub{width:calc(100% - 24px);margin-top:12px}#rgceHub .in{padding:30px 20px 28px}}
 @media print{#rgceHub,#rgceSplash,#rgceSv{display:none!important}}
+
+/* =====================================================================
+   CUSTOMER REGISTER – "MS Word default" look
+   White page, Calibri-style text, black text, plain grid table,
+   no rounded corners, no shadows, no colour fills.
+   (Only active when the admin app picks "MS Word style"; the original design is the other choice.)
+   Delete this whole block to go back to the old design.
+   ===================================================================== */
+html:not([data-reg-style="classic"]) #customerRegisterPanel{
+  --w-line:#000; --w-soft:#bfbfbf; --w-head:#f2f2f2; --w-blue:#2b579a;
+  background:#fff; color:#000; border:1px solid var(--w-soft);
+  border-radius:0; box-shadow:none;
+  font-family:Calibri,Carlito,'NotoBnWeb','Segoe UI',Arial,sans-serif; font-size:11pt; line-height:1.25;
+}
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel{ --w-line:#d0d0d0; --w-soft:#555; --w-head:#2b2b2b; --w-blue:#8ab4f8; background:#1e1e1e; color:#e8e8e8; }
+
+/* title line = plain Word heading */
+html:not([data-reg-style="classic"]) #customerRegisterPanel .panel-header{
+  background:transparent; border:0; border-bottom:1px solid var(--w-soft);
+  padding:12px 16px; font-size:16pt; font-weight:400; color:var(--w-blue); letter-spacing:0;
+}
+html:not([data-reg-style="classic"]) #customerRegisterPanel .panel-header i{ display:none; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .panel-header .text-muted{ font-size:10pt!important; font-weight:400!important; color:#595959; }
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel .panel-header .text-muted{ color:#aaa; }
+
+/* status tabs = Word ribbon tabs (flat, underline on the active one) */
+html:not([data-reg-style="classic"]) #customerRegisterPanel .dcu-tabs{ display:flex; flex-wrap:wrap; gap:0; padding:0 16px; background:transparent; border-bottom:1px solid var(--w-soft); }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .dcu-tab{
+  min-height:34px; padding:0 14px; border:0; border-bottom:3px solid transparent; border-radius:0;
+  background:transparent; color:inherit; font:400 11pt/1 inherit; font-family:inherit;
+}
+html:not([data-reg-style="classic"]) #customerRegisterPanel .dcu-tab:hover{ background:var(--w-head); border-color:transparent; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .dcu-tab[aria-pressed="true"]{
+  background:transparent; color:var(--w-blue); border-bottom-color:var(--w-blue); font-weight:600;
+}
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel .dcu-tab[aria-pressed="true"]{ color:var(--w-blue); }
+
+/* filters */
+html:not([data-reg-style="classic"]) #customerRegisterPanel .filter-row{ background:transparent; border-bottom:1px solid var(--w-soft); padding:10px 16px; gap:10px 16px; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .filter-group label{ font-size:10pt; font-weight:400; text-transform:none; letter-spacing:0; color:inherit; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .filter-group select,
+html:not([data-reg-style="classic"]) #customerRegisterPanel .page-size-select{
+  border:1px solid var(--w-soft); border-radius:0; background:#fff; color:#000; font:400 11pt/1.2 inherit; font-family:inherit; padding:4px 6px;
+}
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel .filter-group select,
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel .page-size-select{ background:#1e1e1e; color:#e8e8e8; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .filter-group select:focus,
+html:not([data-reg-style="classic"]) #customerRegisterPanel .page-size-select:focus{ outline:1px solid var(--w-blue); outline-offset:0; box-shadow:none; border-color:var(--w-blue); }
+
+/* buttons = classic flat Office button */
+html:not([data-reg-style="classic"]) #customerRegisterPanel .btn,
+html:not([data-reg-style="classic"]) #customerRegisterPanel .btn-outline{
+  background:#fff; color:#000; border:1px solid var(--w-soft); border-radius:0;
+  font:400 10.5pt/1.2 inherit; font-family:inherit; padding:4px 12px; box-shadow:none;
+}
+html:not([data-reg-style="classic"]) #customerRegisterPanel .btn:hover{ background:var(--w-head); border-color:#7a7a7a; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .btn i{ display:none; }
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel .btn{ background:#2b2b2b; color:#e8e8e8; }
+
+/* the table = Word "Table Grid" */
+html:not([data-reg-style="classic"]) #customerRegisterPanel .table-wrapper{ padding:12px 16px; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel table.official-table{
+  border-collapse:collapse; background:#fff; font-family:inherit; font-size:11pt; color:#000;
+}
+html:not([data-reg-style="classic"]) #customerRegisterPanel table.official-table th,
+html:not([data-reg-style="classic"]) #customerRegisterPanel table.official-table td{
+  border:1px solid var(--w-line); border-radius:0; padding:4px 8px; background:#fff; color:#000;
+  font-size:11pt; text-transform:none; letter-spacing:0; vertical-align:top; text-align:left;
+}
+html:not([data-reg-style="classic"]) #customerRegisterPanel table.official-table th{ background:var(--w-head); font-weight:700; white-space:nowrap; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel table.official-table th:hover{ background:#e6e6e6; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel table.official-table th .sort-arrow{ color:#595959; font-size:9pt; }
+/* no zebra stripes, no hover colour, no red rows */
+html:not([data-reg-style="classic"]) #customerRegisterPanel table.official-table tr:nth-child(even) td,
+html:not([data-reg-style="classic"]) #customerRegisterPanel table.official-table tr:hover td,
+html:not([data-reg-style="classic"]) #customerRegisterPanel table.official-table tr.due-row td{ background:#fff; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel table.official-table tbody tr:hover td{ background:#f2f2f2; }
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel table.official-table,
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel table.official-table td,
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel table.official-table tr:nth-child(even) td,
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel table.official-table tr.due-row td{ background:#1e1e1e; color:#e8e8e8; }
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel table.official-table th{ background:var(--w-head); color:#e8e8e8; }
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel table.official-table tbody tr:hover td{ background:#2b2b2b; }
+/* numbers right-aligned like a Word number column */
+html:not([data-reg-style="classic"]) #customerRegisterPanel table.official-table td:nth-child(1){ text-align:center; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel table.official-table td:nth-child(6),
+html:not([data-reg-style="classic"]) #customerRegisterPanel table.official-table td:nth-child(7),
+html:not([data-reg-style="classic"]) #customerRegisterPanel table.official-table td:nth-child(8){ text-align:right; white-space:nowrap; }
+
+/* status = plain text (no bold caps, no colours) */
+html:not([data-reg-style="classic"]) #customerRegisterPanel .status-paid,
+html:not([data-reg-style="classic"]) #customerRegisterPanel .status-partial,
+html:not([data-reg-style="classic"]) #customerRegisterPanel .status-due,
+html:not([data-reg-style="classic"]) #customerRegisterPanel .status-hidden{ color:inherit; font-weight:400; text-transform:none; font-size:11pt; }
+
+/* row actions = plain blue text links: Pay  Edit  Delete */
+html:not([data-reg-style="classic"]) #customerRegisterPanel td.actions-cell{ white-space:nowrap; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .seg-control{ display:inline-flex; gap:10px; background:none; border:0; box-shadow:none; padding:0; border-radius:0; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .seg-btn{
+  all:unset; box-sizing:border-box; cursor:pointer; color:var(--w-blue); text-decoration:underline;
+  font:400 11pt/1.2 inherit; font-family:inherit; padding:0 2px;
+}
+html:not([data-reg-style="classic"]) #customerRegisterPanel .seg-btn svg,
+html:not([data-reg-style="classic"]) #customerRegisterPanel .seg-btn::after{ display:none; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .seg-btn:hover{ color:#1a3a6e; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .seg-btn:focus-visible{ outline:1px dotted currentColor; outline-offset:2px; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .seg-btn.sg-red{ color:#a4262c; }
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel .seg-btn.sg-red{ color:#f28b82; }
+
+/* pagination = Word status-bar feel */
+html:not([data-reg-style="classic"]) #customerRegisterPanel .pagination-row{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:var(--w-head); border-top:1px solid var(--w-soft); padding:6px 16px; font-size:10.5pt; color:inherit; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .pagination-info{ color:inherit; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .pagination-pages{ display:flex; gap:4px; align-items:center; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .pagination-pages button{
+  background:#fff; color:#000; border:1px solid var(--w-soft); border-radius:0; font:400 10.5pt/1.2 inherit; font-family:inherit; padding:2px 8px; min-width:28px;
+}
+html:not([data-reg-style="classic"]) #customerRegisterPanel .pagination-pages button:hover{ background:#e6e6e6; border-color:#7a7a7a; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .pagination-pages button.active{ background:var(--w-blue); color:#fff; border-color:var(--w-blue); }
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel .pagination-pages button{ background:#2b2b2b; color:#e8e8e8; }
+html:not([data-reg-style="classic"]) #customerRegisterPanel .pagination-row .text-muted{ color:inherit; font-size:10.5pt!important; font-weight:400!important; }
+
+/* Bangla names: keep the same size so mixed text lines up */
+html[lang="bn"]:not([data-reg-style="classic"]) #customerRegisterPanel{ font-family:'NotoBnWeb',Calibri,Carlito,'Segoe UI',Arial,sans-serif; }
+/* =================== end of Word-style register =================== */
+/* note under the register table */
+html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note-row{padding:8px 16px 10px;border-top:1px solid var(--w-soft)}
+html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note{display:flex;align-items:center;gap:6px;font-size:10.5pt;color:#595959}
+html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-ico{width:18px;height:18px;flex:none}
+html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note a{color:var(--w-blue);text-decoration:underline}
+html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel .wd-note{color:#aaa}
+/* Original design: no Word note */
+html[data-reg-style="classic"] #customerRegisterPanel .wd-note-row{display:none}
+
 
 </style>
 
