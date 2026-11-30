@@ -718,6 +718,13 @@ border: 1px solid #30363d; border-radius: 3px; letter-spacing: 0.4px; font-weigh
 .amount-block { border: 1px solid var(--border); padding: 14px 10px; text-align: center; background: var(--panel-alt); border-radius: 4px; }
 .amount-block .amount-label { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700; letter-spacing: 0.4px; }
 .amount-block .amount-value { font-size: 22px; font-weight: 700; color: var(--primary); margin-top: 4px; }
+.note-line { display:flex; align-items:flex-start; gap:10px; padding:5px 6px; border-radius:4px; white-space:normal; cursor:pointer; }
+.note-line:hover { background: rgba(127,127,127,.12); }
+.note-line.marked { background: rgba(224,82,99,.16); }
+.note-line input { width:16px; height:16px; margin-top:2px; flex:0 0 auto; cursor:pointer; accent-color:#e05263; }
+.note-line span { flex:1; min-width:0; word-break:break-word; }
+.note-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; font-size:12px; }
+.note-bar .note-count { font-weight:700; }
 .note-area { background: var(--panel-alt); border: 1px solid var(--border); padding: 12px; font-size: 13px; white-space: pre-wrap; min-height: 48px; margin-bottom: 10px; font-family: inherit; color: var(--text); border-radius: 4px; line-height: 1.5; }
 .warning-box { border: 1px solid var(--danger); background: var(--danger-bg); color: var(--danger); padding: 12px 14px; font-size: 13px; margin: 10px 0; font-weight: 600; border-radius: 4px; }
 .info-box { border: 1px solid var(--primary); background: var(--primary-light); color: var(--text); padding: 12px 14px; font-size: 13px; margin: 10px 0; border-radius: 4px; }
@@ -5344,6 +5351,12 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         </div>
         <div style="margin-top:10px;">
           <label class="text-muted" style="font-weight:700;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;">Notes</label>
+          <div class="note-bar" id="noteBar">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="noteMarkAll"> Mark all</label>
+            <span class="note-count" id="noteCount">0 marked</span>
+            <button class="btn btn-sm btn-danger" id="noteDelMarkedBtn" disabled>Delete Marked</button>
+            <button class="btn btn-sm btn-outline" id="noteUnmarkBtn" disabled>Unmark</button>
+          </div>
           <div class="note-area">${c.note || '—'}</div>
           <button class="btn btn-sm btn-danger" id="clearNoteBtn">Clear Note</button>
         </div>
@@ -5363,6 +5376,47 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       document.getElementById('pvDelBtn').addEventListener('click', () => { closeModal(); setTimeout(() => openDeleteModal(id), 200); });
       document.getElementById('pvPrintBtn').addEventListener('click', () => { closeModal(); setTimeout(() => openPrintPreview(id), 200); });
       document.getElementById('pvHistoryBtn').addEventListener('click', () => { printHistory(id); });
+      /* ---- mark old note lines and delete only those ---- */
+      const noteAreaEl = document.querySelector('.note-area');
+      const marked = new Set();                                  /* indexes of marked lines in c.note.split('\n') */
+      function renderNoteLines() {
+        const lines = String(c.note || '').split('\n');
+        const real = lines.map((t, i) => [t, i]).filter(p => p[0].trim() !== '');
+        noteAreaEl.innerHTML = real.length ? real.map(p =>
+          `<label class="note-line${marked.has(p[1]) ? ' marked' : ''}"><input type="checkbox" data-i="${p[1]}" ${marked.has(p[1]) ? 'checked' : ''}><span>${escapeHtml(p[0])}</span></label>`
+        ).join('') : '—';
+        document.getElementById('noteCount').textContent = marked.size + ' marked';
+        document.getElementById('noteDelMarkedBtn').disabled = marked.size === 0;
+        document.getElementById('noteUnmarkBtn').disabled = marked.size === 0;
+        const all = document.getElementById('noteMarkAll');
+        all.checked = real.length > 0 && real.every(p => marked.has(p[1]));
+        all.disabled = real.length === 0;
+      }
+      noteAreaEl.addEventListener('change', (e) => {
+        const i = e.target && e.target.dataset ? e.target.dataset.i : undefined;
+        if (i === undefined) return;
+        if (e.target.checked) marked.add(+i); else marked.delete(+i);
+        renderNoteLines();
+      });
+      document.getElementById('noteMarkAll').addEventListener('change', (e) => {
+        String(c.note || '').split('\n').forEach((t, i) => { if (t.trim() === '') return; if (e.target.checked) marked.add(i); else marked.delete(i); });
+        renderNoteLines();
+      });
+      document.getElementById('noteUnmarkBtn').addEventListener('click', () => { marked.clear(); renderNoteLines(); });
+      document.getElementById('noteDelMarkedBtn').addEventListener('click', () => {
+        if (!marked.size) return;
+        if (!confirm('Delete ' + marked.size + ' marked note line' + (marked.size > 1 ? 's' : '') + '?\n\nOnly these lines are removed. Total Due / Paid are not changed.')) return;
+        rgceGate(() => {
+          const n = marked.size;
+          c.note = String(c.note || '').split('\n').filter((t, i) => !marked.has(i)).join('\n').replace(/^\n+|\n+$/g, '');
+          marked.clear();
+          saveData();
+          renderNoteLines();
+          showToast(n + ' note line' + (n > 1 ? 's' : '') + ' deleted.', 'success');
+        });
+      });
+      renderNoteLines();
+
       document.getElementById('clearNoteBtn').addEventListener('click', () => {
         const noteArea = document.querySelector('.note-area');
         noteArea.innerHTML = `
@@ -5373,11 +5427,11 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         document.getElementById('confirmClearNote').addEventListener('click', () => {
           c.note = '';
           saveData();
-          noteArea.textContent = '—';
+          marked.clear(); renderNoteLines();
           showToast('Note cleared.', 'success');
         });
         document.getElementById('cancelClearNote').addEventListener('click', () => {
-          noteArea.textContent = c.note || '—';
+          renderNoteLines();
         });
       });
     }
