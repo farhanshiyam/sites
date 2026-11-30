@@ -2526,6 +2526,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     let txnSheetData = [];
     let txnRefreshTimer = null;
     let txnOnline = false;
+    let txnViewCleared = false;   /* true after "Remove from App": the in-app copy is gone, the Google Sheet is untouched */
 
     let currentUser = null;
     // Nothing that reads, pulls, syncs, backs up or prints customer data may run before login.
@@ -4653,6 +4654,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         catch (e) { throw new Error('Sheet returned invalid JSON.'); }
         if (!json.success || !Array.isArray(json.data)) throw new Error(json.error || 'Invalid data');
         txnSheetData = json.data;
+        txnViewCleared = false;
         txnOnline = true;
         localStorage.setItem(TXN_LAST_SYNC_KEY, new Date().toISOString());
         updateTxnLiveBadge('online');
@@ -4721,8 +4723,13 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         CustomerAddress: customer.address || '',
         Type: txn.type || '',
         Amount: Number(txn.amount) || 0,
-        Note: txn.note || ''
+        Note: txnNoteText(txn.note, rgceDeviceInfo().name)
       };
+    }
+    /* same note style everywhere (customer note, payment history, Google Sheet): "<note> · by <device>" */
+    function txnNoteText(note, device) {
+      note = String(note || '').trim();
+      return (note ? note + ' · ' : '') + 'by ' + (device || rgceDeviceInfo().name);
     }
 
     async function logTxn(customer, txn) {
@@ -4739,7 +4746,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       if (txnApiConfigured()) {
         const rec = buildTxnRecord(customer, txn);
         pushTxnToSheet(rec, true).then(ok => {
-          if (ok) {
+          if (ok && !txnViewCleared) {
             txnSheetData.unshift(rec);
             if (document.getElementById('txnTableWrap')) {
               renderTxnStats();
@@ -4764,7 +4771,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
             CustomerAddress: c.address || '',
             Type: t.type || '',
             Amount: Number(t.amount) || 0,
-            Note: t.note || ''
+            Note: txnNoteText(t.note, t.device || 'older record')
           });
         });
       });
@@ -4783,44 +4790,45 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       updateTxnLiveBadge(ok ? 'online' : 'offline');
     }
 
-    function buildAllTransactions() {
-      if (txnOnline && txnSheetData.length > 0) {
-        return txnSheetData.map(r => ({
+    /* Google Sheet row -> list item. The Sheet is the ONLY source: no local copy is ever mixed in. */
+    function txnNormalizeRows(rows) {
+      return (rows || []).map(function (r) {
+        const t = r.Timestamp ? new Date(r.Timestamp).getTime() : NaN;
+        return {
           customerId: r.CustomerID,
           customerName: r.CustomerName || 'Unnamed',
           customerPhone: r.CustomerPhone || '',
           customerAddress: r.CustomerAddress || '',
-          date: r.Timestamp ? new Date(r.Timestamp).toLocaleString() : '',
+          ts: isNaN(t) ? 0 : t,
+          date: isNaN(t) ? '' : rgceStamp12(t),      /* exact date + time, 12-hour */
           type: r.Type || 'Unknown',
           amount: Number(r.Amount) || 0,
           note: r.Note || ''
-        })).sort((a, b) => {
-          const da = parseTxnDate(a.date), db = parseTxnDate(b.date);
-          if (da && db) return db - da;
-          return (b.date || '').localeCompare(a.date || '');
+        };
+      }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+    }
+    function buildAllTransactions() {
+      return txnOnline ? txnNormalizeRows(txnSheetData) : [];
+    }
+    /* One-time export straight from the live sheet. Returned to the caller only - not stored in the app. */
+    async function txnExportFromSheet() {
+      if (!currentUser) { showToast('Login to use the Google Sheet.', 'warning'); return null; }
+      if (!txnApiConfigured()) { showToast('Transaction sheet not configured.', 'error'); return null; }
+      try {
+        const res = await fetch(TXN_APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: await rgceAuthBody({ action: 'getTxnData', spreadsheetId: TXN_SPREADSHEET_ID }),
+          redirect: 'follow'
         });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = JSON.parse(await res.text());
+        if (!json.success || !Array.isArray(json.data)) throw new Error(json.error || 'Invalid data');
+        return txnNormalizeRows(json.data);
+      } catch (err) {
+        showToast('Sheet export failed: ' + err.message + ' — nothing printed.', 'error');
+        return null;
       }
-      const list = [];
-      customers.forEach(c => {
-        (c.transactionHistory || []).forEach((t) => {
-          list.push({
-            customerId: c.id,
-            customerName: c.name || 'Unnamed',
-            customerPhone: c.phone || '',
-            customerAddress: c.address || '',
-            date: t.date || '',
-            type: t.type || 'Unknown',
-            amount: Number(t.amount) || 0,
-            note: t.note || ''
-          });
-        });
-      });
-      list.sort((a, b) => {
-        const da = parseTxnDate(a.date), db = parseTxnDate(b.date);
-        if (da && db) return db - da;
-        return (b.date || '').localeCompare(a.date || '');
-      });
-      return list;
     }
 
     function filterTransactions(all) {
@@ -4844,7 +4852,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         }
         if (custFilter && t.customerId !== custFilter) return false;
         if (from || to) {
-          const td = parseTxnDate(t.date);
+          const td = t.ts ? new Date(t.ts) : parseTxnDate(t.date);
           if (!td) return false;
           if (from && td < from) return false;
           if (to && td > to) return false;
@@ -4924,6 +4932,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       `;
       const footer = `
         <button class="btn btn-outline" id="txnClearFiltersBtn"><i class="fas fa-times"></i> Clear Filters</button>
+        <button class="btn btn-outline" id="txnClearViewBtn" title="Removes the copy shown in this app only. Google Sheet data is not touched."><i class="fas fa-eraser"></i> Remove from App</button>
         <button class="btn btn-primary" id="txnExportBtn"><i class="fas fa-print"></i> Print Statement</button>
         <button class="btn" id="txnCloseBtn">Close</button>
       `;
@@ -4974,6 +4983,12 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         showToast('Filters cleared.', 'info');
       });
       document.getElementById('txnExportBtn').addEventListener('click', printTransactionStatement);
+      document.getElementById('txnClearViewBtn').addEventListener('click', () => {
+        if (!confirm('Remove the transaction list from this app?\n\nOnly the copy shown here is cleared. Your Google Sheet data stays exactly as it is, and you can load it again with Refresh.')) return;
+        txnSheetData = []; txnViewCleared = true;
+        renderTxnStats(); renderTxnTable();
+        showToast('🧹 Removed from app. Google Sheet data is safe.', 'success');
+      });
       document.getElementById('txnRefreshBtn').addEventListener('click', async () => {
         if (!txnApiConfigured()) { showToast('Apps Script URL not configured.', 'error'); return; }
         const ok = await fetchTxnFromSheet(false);
@@ -4991,11 +5006,12 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       if (txnRefreshTimer) clearInterval(txnRefreshTimer);
       txnRefreshTimer = setInterval(() => {
         if (document.getElementById('txnTableWrap')) {
-          if (txnApiConfigured()) {
+          if (txnApiConfigured() && !txnViewCleared) {
             fetchTxnFromSheet(true).then(() => { renderTxnStats(); renderTxnTable(); });
           }
         } else {
           clearInterval(txnRefreshTimer); txnRefreshTimer = null;
+          txnSheetData = []; txnOnline = false;     /* panel closed: nothing stays in the app */
         }
       }, TXN_REFRESH_INTERVAL_MS);
       renderTxnStats(); renderTxnTable();
@@ -5026,9 +5042,11 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       const filtered = filterTransactions(all);
       const wrap = document.getElementById('txnTableWrap');
       if (!wrap) return;
-      const sourceNote = txnOnline
-        ? '<div class="info-box" style="margin-bottom:10px;font-size:12px;">🔴 <strong>Live from Google Sheet.</strong> Changes are saved in real time.</div>'
-        : '<div class="info-box-warning" style="margin-bottom:10px;font-size:12px;">⚠️ <strong>Offline.</strong> Showing in-memory data only.</div>';
+      const sourceNote = txnViewCleared
+        ? '<div class="info-box-warning" style="margin-bottom:10px;font-size:12px;">🧹 <strong>Removed from app.</strong> Nothing is stored here — your Google Sheet data is safe. Press <strong>Refresh</strong> to load it again.</div>'
+        : txnOnline
+        ? '<div class="info-box" style="margin-bottom:10px;font-size:12px;">🔴 <strong>Live from Google Sheet.</strong> Transactions are shown from the sheet only.</div>'
+        : '<div class="info-box-warning" style="margin-bottom:10px;font-size:12px;">⚠️ <strong>Sheet not connected.</strong> Transactions are kept only in the Google Sheet, so nothing is shown. Press <strong>Refresh</strong>.</div>';
       if (filtered.length === 0) {
         wrap.innerHTML = sourceNote + `<div class="txn-empty"><i class="fas fa-receipt"></i>No transactions found.</div>`;
         return;
@@ -5057,14 +5075,24 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       `;
     }
 
-    function printTransactionStatement() {
-      const all = buildAllTransactions();
-      const filtered = filterTransactions(all);
+    async function printTransactionStatement() {
+      const btn = document.getElementById('txnExportBtn');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting from sheet…'; }
+      let exported;
+      try { exported = await txnExportFromSheet(); }
+      finally { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-print"></i> Print Statement'; } }
+      if (!exported) return;                               /* sheet unreachable -> never print from a local copy */
+      const filtered = filterTransactions(exported);       /* filters applied on the fresh export, for this print only */
       const sum = k => filtered.filter(t => (t.type || '').toLowerCase().includes(k)).reduce((s, t) => s + (+t.amount || 0), 0);
+      const f = [];
+      if (txnFilters.search) f.push('"' + txnFilters.search + '"');
+      if (txnFilters.type) f.push(txnFilters.type);
+      if (txnFilters.customer) { const cc = customers.find(x => x.id === txnFilters.customer); f.push(cc ? (cc.name || 'Customer') : 'Customer'); }
+      if (txnFilters.dateFrom || txnFilters.dateTo) f.push((txnFilters.dateFrom || '…') + ' to ' + (txnFilters.dateTo || '…'));
 
       const cfg = {
         title: 'Transaction Statement',
-        meta: [['Date', new Date().toLocaleDateString('en-GB')], ['Records', filtered.length]],
+        meta: [['Printed', rgceStamp12()], ['Source', 'Google Sheet (live)'], ['Filter', f.length ? f.join(' · ') : 'All transactions'], ['Records', filtered.length]],
         section: 'Transactions',
         cols: [
           { h: '#', w: 5, a: 'center' },
@@ -5079,6 +5107,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         last: `<table class="ap-totals"><tr><td>Total Transactions</td><td>${filtered.length}</td></tr><tr><td>Payments Received</td><td>${formatMoneyOrZero(sum('receive'))}</td></tr><tr><td>Due Added</td><td>${formatMoneyOrZero(sum('due added'))}</td></tr><tr><td>Adjustments</td><td>${formatMoneyOrZero(sum('adjust'))}</td></tr></table>`
       };
       printReportWithQR(cfg, { reportUrl: buildLiveReportUrl('transaction_statement') });
+      /* `exported` is a local variable: after this function ends it is gone. Nothing was saved in the app and nothing was removed from the sheet. */
     }
 
     function applyFilters() {
