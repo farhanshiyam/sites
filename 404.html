@@ -3670,6 +3670,56 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       if (out.length > 50) out.length = 50;
       return out;
     }
+    /* note = many lines (newest on top). Two devices each add their own line -> keep BOTH, newest first. */
+    function rgceMergeNote(b, l, r) {
+      const sp = function (t) { return String(t == null ? '' : t).split('\n'); };
+      const bl = sp(b), ll = sp(l), rl = sp(r);
+      const inB = {}, inL = {}, inR = {};
+      bl.forEach(function (x) { inB[x] = 1; }); ll.forEach(function (x) { inL[x] = 1; }); rl.forEach(function (x) { inR[x] = 1; });
+      let out = rl.filter(function (x) { return !(inB[x] && !inL[x]); });          /* start from the other device's note, drop lines deleted here */
+      const added = [];
+      ll.forEach(function (x, i) { if (x !== '' && !inB[x] && !inR[x]) added.push({ x: x, i: i }); });
+      let top = 0;
+      added.forEach(function (o) {                                                  /* lines written here: put them back where they were */
+        let at = -1;
+        for (let j = o.i - 1; j >= 0 && at < 0; j--) { const k = out.lastIndexOf(ll[j]); if (k >= 0) at = k; }
+        if (at < 0) { out.splice(top, 0, o.x); top++; } else out.splice(at + 1, 0, o.x);
+      });
+      /* the block of stamped lines at the very top ("[30 Nov 2026, 03:05 PM] ...") is sorted newest first */
+      const MI = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+      const tm = function (line) {
+        const m = String(line).match(/^\[(\d{1,2}) ([A-Za-z]{3}) (\d{4}), (\d{2}):(\d{2}) (AM|PM)\]/); if (!m) return null;
+        let h = +m[4] % 12; if (m[6] === 'PM') h += 12;
+        return new Date(+m[3], MI[m[2].toLowerCase()] || 0, +m[1], h, +m[5]).getTime();
+      };
+      let n = 0; while (n < out.length && tm(out[n]) != null) n++;
+      const head = out.slice(0, n).map(function (x, i) { return { x: x, t: tm(x), i: i }; });
+      head.sort(function (a, c) { return (c.t - a.t) || (a.i - c.i); });
+      return head.map(function (o) { return o.x; }).concat(out.slice(n)).join('\n');
+    }
+    /* Note field: merged LINE by LINE, so lines added on two devices at the same time are BOTH kept (newest on top).
+       A line deleted/edited on one device disappears only if the other device did not keep it. */
+    function rgceLineTs(line) {
+      const m = String(line).match(/^\s*\[(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4}),\s*(\d{1,2}):(\d{2})\s*([AaPp][Mm])\]/);
+      if (!m) return 0;
+      const MI = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+      const mo = MI[m[2].toLowerCase()]; if (mo == null) return 0;
+      let h = parseInt(m[4], 10); const pm = /p/i.test(m[6]); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0;
+      const t = new Date(parseInt(m[3], 10), mo, parseInt(m[1], 10), h, parseInt(m[5], 10)).getTime();
+      return isNaN(t) ? 0 : t;
+    }
+    function rgceMergeNote(b, l, r, lt, rt) {
+      const sp = function (x) { return String(x == null ? '' : x).split(/\r?\n/); };
+      const bl = sp(b), ll = sp(l), rl = sp(r), bs = {}, ls = {}, rs = {}, seen = {}, fresh = [];
+      bl.forEach(function (x) { bs[x] = 1; }); ll.forEach(function (x) { ls[x] = 1; }); rl.forEach(function (x) { rs[x] = 1; });
+      const addNew = function (arr, side) {
+        arr.forEach(function (x) { if (!x.trim() || bs[x] || seen[x]) return; seen[x] = 1; fresh.push({ x: x, t: rgceLineTs(x) || side || 0 }); });
+      };
+      addNew(ll, lt); addNew(rl, rt);
+      fresh.sort(function (a, c) { return c.t - a.t; });
+      const kept = bl.filter(function (x) { return x.trim() ? (ls[x] && rs[x]) : true; });
+      return fresh.map(function (f) { return f.x; }).concat(kept).join('\n');
+    }
     function rgceMergeCustRow(b, l, r, res) {
       const bb = b || {}, out = {}, keys = {}, S = rgceStableStr, clash = [];
       [bb, l, r].forEach(function (o) { Object.keys(o).forEach(function (k) { keys[k] = 1; }); });
@@ -3682,6 +3732,8 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         else if (sl === sb) out[k] = rv;
         else if (sr === sb) out[k] = lv;
         else if (k === 'transactionHistory') out[k] = rgceMergeHist(bv, lv, rv);
+        else if (k === 'note') out[k] = rgceMergeNote(bv, lv, rv, lt, rt);
+        else if (k === 'note') out[k] = rgceMergeNote(bv, lv, rv);
         else if ((k === 'due' || k === 'paid') && b) {
           const x = Number(bv) || 0;
           out[k] = Math.max(0, Math.round(x + ((Number(lv) || 0) - x) + ((Number(rv) || 0) - x)));
