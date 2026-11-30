@@ -2348,7 +2348,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import {
       initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-      doc, setDoc, getDoc, getDocFromServer, serverTimestamp, onSnapshot
+      doc, setDoc, getDoc, getDocFromServer, serverTimestamp, onSnapshot, runTransaction
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -2399,7 +2399,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       auth, db,
       signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail,
       signInWithGoogle, isAllowedUser, OWNER_UID,
-      doc, setDoc, getDoc, getDocFromServer, serverTimestamp, onSnapshot
+      doc, setDoc, getDoc, getDocFromServer, serverTimestamp, onSnapshot, runTransaction
     };
     window.dispatchEvent(new Event('firebase-ready'));
   </script>
@@ -2882,6 +2882,19 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     }
     function parseTxnDate(str) {
       if (!str) return null;
+      str = String(str);
+      /* our own format: "30 Nov 2026, 03:45 PM" (parsed by hand so every browser reads it the same way) */
+      const mn = str.match(/^(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\.?,?\s+(\d{4})(?:,?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?)?/);
+      if (mn) {
+        const MI = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+        const mo = MI[mn[2].toLowerCase()];
+        if (mo != null) {
+          let hh = parseInt(mn[4] || '0', 10); const mi = parseInt(mn[5] || '0', 10);
+          if (mn[7]) { const pm = /p/i.test(mn[7]); if (pm && hh < 12) hh += 12; if (!pm && hh === 12) hh = 0; }
+          const dd = new Date(parseInt(mn[3], 10), mo, parseInt(mn[1], 10), hh, mi, parseInt(mn[6] || '0', 10));
+          if (!isNaN(dd.getTime())) return dd;
+        }
+      }
       let d = new Date(str);
       if (!isNaN(d.getTime())) return d;
       const m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,\s*(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
@@ -3558,9 +3571,17 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         try { localStorage.setItem('rgce_device_id', id); } catch (e) {}
       }
       const ua = navigator.userAgent || '';
-      const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iPhone/iPad' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Device';
+      const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iPhone/iPad' : /Windows/.test(ua) ? 'Windows Desktop' : /Mac OS X/.test(ua) ? 'Mac Desktop' : /Linux/.test(ua) ? 'Linux Desktop' : 'Device';
       const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
       return { id: id, name: br + ' on ' + os + ' #' + id, at: Date.now() };
+    }
+    /* exact date + time in 12-hour format, e.g. "30 Nov 2026, 03:45 PM" (month in English so every report/parser reads it the same way) */
+    function rgceStamp12(ms) {
+      const d = ms ? new Date(ms) : new Date();
+      const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      let h = d.getHours(); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+      const two = function (n) { return (n < 10 ? '0' : '') + n; };
+      return d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear() + ', ' + two(h) + ':' + two(d.getMinutes()) + ' ' + ap;
     }
     function rgceNormCust(arr) {
       return (Array.isArray(arr) ? arr : []).map(function (c) {
@@ -3622,6 +3643,102 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       Object.keys(io).forEach(function (k) { if (!inn[k]) out.push('Invoice ' + ((io[k] && io[k].invoiceNumber) || '') + ' (deleted)'); });
       return out;
     }
+
+    /* ===== Safe two-device merge =====
+       BASE = the cloud copy this device last saw, LOCAL = this device now, REMOTE = the cloud copy right now.
+       Changes made on two devices at the same time are COMBINED row by row instead of one device overwriting the other:
+       - a row changed on only one device keeps that change
+       - a row changed on both: every field is combined; due / paid are added up (base + change here + change there);
+         payment-history entries from both devices are kept; if the same text field was edited differently the newer edit wins and it is reported
+       - new rows from either device are kept; a row deleted on one device is deleted only if the other device did not touch it */
+    function rgceClone(v) { return JSON.parse(JSON.stringify(v)); }
+    function rgceParseArr(s) { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function rgceWithTimeout(p, ms) {
+      return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { const e = new Error('timeout'); e.code = 'timeout'; rej(e); }, ms); })]);
+    }
+    function rgceMergeHist(b, l, r) {
+      const S = rgceStableStr, arr = function (x) { return Array.isArray(x) ? x : []; };
+      const bs = {}, ls = {}, rs = {};
+      arr(b).forEach(function (x) { bs[S(x)] = 1; });
+      arr(l).forEach(function (x) { ls[S(x)] = 1; });
+      arr(r).forEach(function (x) { rs[S(x)] = 1; });
+      const seen = {}, out = [];
+      const add = function (x, other) { const k = S(x); if (seen[k]) return; if (bs[k] && !other[k]) return; seen[k] = 1; out.push(x); };
+      arr(l).forEach(function (x) { add(x, rs); });
+      arr(r).forEach(function (x) { add(x, ls); });
+      out.sort(function (a, c) { return (Number(c && c.ts) || 0) - (Number(a && a.ts) || 0); });
+      if (out.length > 50) out.length = 50;
+      return out;
+    }
+    function rgceMergeCustRow(b, l, r, res) {
+      const bb = b || {}, out = {}, keys = {}, S = rgceStableStr, clash = [];
+      [bb, l, r].forEach(function (o) { Object.keys(o).forEach(function (k) { keys[k] = 1; }); });
+      const lt = Number(l.modifiedAt) || 0, rt = Number(r.modifiedAt) || 0;
+      let combinedMoney = false;
+      Object.keys(keys).forEach(function (k) {
+        if (k === 'modifiedAt') return;
+        const bv = bb[k], lv = l[k], rv = r[k], sb = S(bv), sl = S(lv), sr = S(rv);
+        if (sl === sr) out[k] = lv;
+        else if (sl === sb) out[k] = rv;
+        else if (sr === sb) out[k] = lv;
+        else if (k === 'transactionHistory') out[k] = rgceMergeHist(bv, lv, rv);
+        else if ((k === 'due' || k === 'paid') && b) {
+          const x = Number(bv) || 0;
+          out[k] = Math.max(0, Math.round(x + ((Number(lv) || 0) - x) + ((Number(rv) || 0) - x)));
+          combinedMoney = true;
+        } else { out[k] = (lt > rt) ? lv : rv; clash.push(k); }
+      });
+      const mt = Math.max(lt, rt); if (mt) out.modifiedAt = mt;
+      const nm = l.name || r.name || 'Customer';
+      if (combinedMoney) res.notes.push(nm + ': due/paid from both devices combined');
+      if (clash.length) res.conflicts.push(nm + ' (' + clash.join(', ') + ')');
+      return out;
+    }
+    function rgceMergeRows(baseArr, localArr, remoteArr, mergeRow, label, res) {
+      const idx = function (arr) { const m = new Map(); (arr || []).forEach(function (x, i) { m.set(rgceRowKey(x, i), x); }); return m; };
+      const B = idx(baseArr), L = idx(localArr), R = idx(remoteArr);
+      const same = function (a, c) { return rgceStableStr(rgceStrip(a)) === rgceStableStr(rgceStrip(c)); };
+      const out = [], used = {};
+      R.forEach(function (r, k) {
+        used[k] = 1;
+        const l = L.get(k), b = B.get(k);
+        if (!l) {
+          if (b && same(b, r)) return;                                  /* deleted here, untouched there -> stays deleted */
+          if (b) res.notes.push(label(r) + ': deleted here but changed on another device - kept');
+          out.push(r); return;                                          /* new there, or changed there -> keep */
+        }
+        if (same(l, r)) { out.push(l); return; }
+        if (b && same(b, l)) { out.push(r); return; }                   /* only the other device changed it */
+        if (b && same(b, r)) { out.push(l); return; }                   /* only this device changed it */
+        out.push(mergeRow(b, l, r));                                    /* changed on both */
+      });
+      L.forEach(function (l, k) {
+        if (used[k]) return;
+        const b = B.get(k);
+        if (!b) { out.push(l); return; }                                /* new on this device */
+        if (same(b, l)) return;                                         /* deleted on the other device, untouched here */
+        res.notes.push(label(l) + ': deleted on another device but changed here - kept');
+        out.push(l);
+      });
+      return out;
+    }
+    function rgceMergeAll(baseC, localC, remoteC, baseI, localI, remoteI) {
+      const res = { customers: [], invoices: [], conflicts: [], notes: [] };
+      const nc = function (a) { return rgceNormCust(rgceClone(Array.isArray(a) ? a : [])); };
+      const ni = function (a) { return rgceNormInv(rgceClone(Array.isArray(a) ? a : [])); };
+      res.customers = rgceMergeRows(nc(baseC), nc(localC), nc(remoteC),
+        function (b, l, r) { return rgceMergeCustRow(b, l, r, res); },
+        function (x) { return (x && x.name) || 'Customer'; }, res);
+      res.invoices = rgceMergeRows(ni(baseI), ni(localI), ni(remoteI),
+        function (b, l, r) {
+          res.conflicts.push('Invoice ' + (l.invoiceNumber || ''));
+          return ((Number(l.modifiedAt) || 0) > (Number(r.modifiedAt) || 0)) ? l : r;
+        },
+        function (x) { return 'Invoice ' + ((x && x.invoiceNumber) || ''); }, res);
+      res.customers = rgceClone(res.customers);   /* drops undefined values (Firestore rejects them) */
+      res.invoices = rgceClone(res.invoices);
+      return res;
+    }
     function rgceOnRemote(cloud) {
       const cC = Array.isArray(cloud.customers) ? cloud.customers : [];
       const cI = Array.isArray(cloud.invoices) ? cloud.invoices : [];
@@ -3650,6 +3767,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       if (!desc.length) msg = '🔄 Data updated from ' + who;
       else if (desc.length > 3) msg = '🔄 ' + who + ' changed ' + desc.slice(0, 3).join(' | ') + ' | +' + (desc.length - 3) + ' more';
       else msg = '🔄 ' + who + ' changed ' + desc.join(' | ');
+      msg += ' · ' + rgceStamp12((writer && writer.at) || Date.now());
       showToast(msg, 'info', 10000);
     }
     function rgceStartLive() {
@@ -3698,7 +3816,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     function rgceConflictReview(cloudC, cloudI, devC, devI, info) {
       info = info || {};
       return new Promise(function (resolve) {
-        const fmt = function (ms) { return ms ? new Date(ms).toLocaleString() : '—'; };
+        const fmt = function (ms) { return ms ? rgceStamp12(ms) : '—'; };
         const newerSide = function (e) { const a = e.d && e.d.modifiedAt, b = e.c && e.c.modifiedAt; return (a && b && a !== b) ? (a > b ? 'd' : 'c') : ''; };
         const defPick = function (e) {
           if (e.status === 'Only on Device') return 'd';
@@ -4065,6 +4183,8 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           if (cs !== lastCloudSeen.c || is !== lastCloudSeen.i) {
             if (cs === rgceStableStr(customers) && is === rgceStableStr(invoices)) {
               lastCloudSeen = { c: cs, i: is };
+            } else if (!rgceMergeAll(rgceParseArr(lastPushedHash), customers, cloudC, rgceParseArr(lastPushedInvoiceHash), invoices, cloudI).conflicts.length) {
+              /* the two devices changed different things: they are combined safely inside the upload transaction below */
             } else {
               rgceConflictOpen = true;
               let choice;
@@ -4088,6 +4208,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
               }
               holdPendingSync(false);
               lastCloudSeen = { c: cs, i: is };
+              lastPushedHash = JSON.stringify(cloudC); lastPushedInvoiceHash = JSON.stringify(cloudI);   /* the reviewed cloud copy is the merge base */
             }
           }
         }
@@ -4099,30 +4220,69 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         sentCustomers = JSON.parse(JSON.stringify(customers));
         sentInvoices = JSON.parse(JSON.stringify(invoices));
         const ref = window.FB.doc(window.FB.db, 'shops', currentUser.uid);
-        const payload = {
-          ownerEmail: currentUser.email,
-          customers: sentCustomers,
-          invoices: sentInvoices,
-          customerCount: sentCustomers.length,
-          invoiceCount: sentInvoices.length,
-          updatedAt: window.FB.serverTimestamp(),
-          appVersion: '1.10.6-live-reports'
-        };
         const me = rgceDeviceInfo();
-        if (!rgceNoWriter) payload.lastWriter = me;
+        const baseC = rgceParseArr(lastPushedHash), baseI = rgceParseArr(lastPushedInvoiceHash);
+        const mine = { c: sentCustomers, i: sentInvoices };
+        /* ONE atomic step: read the newest cloud copy, combine it with this device's changes, write the result.
+           Another device (or the Admin panel) can never be overwritten between the check and the write. */
+        const writeOnce = function () {
+          return window.FB.runTransaction(window.FB.db, async function (tx) {
+            const snap = await tx.get(ref);
+            const d = snap.exists() ? (snap.data() || {}) : {};
+            const m = rgceMergeAll(baseC, mine.c, d.customers, baseI, mine.i, d.invoices);
+            const payload = {
+              ownerEmail: currentUser.email,
+              customers: m.customers,
+              invoices: m.invoices,
+              customerCount: m.customers.length,
+              invoiceCount: m.invoices.length,
+              updatedAt: window.FB.serverTimestamp(),
+              appVersion: '1.10.6-live-reports'
+            };
+            if (!rgceNoWriter) payload.lastWriter = me;
+            tx.set(ref, payload, { merge: true });
+            m.writer = d.lastWriter || null;
+            return m;
+          });
+        };
+        let merged;
         try {
-          await window.FB.setDoc(ref, payload, { merge: true });
+          merged = await rgceWithTimeout(writeOnce(), 25000);
         } catch (we) {
           if (we && we.code === 'permission-denied' && !rgceNoWriter) {
-            rgceNoWriter = true; delete payload.lastWriter;
-            await window.FB.setDoc(ref, payload, { merge: true });
+            rgceNoWriter = true;
+            merged = await rgceWithTimeout(writeOnce(), 25000);
           } else throw we;
         }
-        rgceLatestCloud = { c: sentCustomers, i: sentInvoices, cs: rgceStableStr(sentCustomers), is: rgceStableStr(sentInvoices), at: Date.now(), writer: me };
-        lastPushedHash = JSON.stringify(sentCustomers);
-        lastPushedInvoiceHash = JSON.stringify(sentInvoices);
-        lastCloudSeen = { c: rgceStableStr(sentCustomers), i: rgceStableStr(sentInvoices) };
-        clearPendingSyncIfMatches(sentCustomers, sentInvoices);
+        const mc = merged.customers, mi = merged.invoices;
+        const incoming = rgceDescribe(sentCustomers, mc, sentInvoices, mi);   /* what arrived from the other device(s) */
+        if (incoming.length) {
+          const editedMeanwhile = JSON.stringify(customers) !== JSON.stringify(sentCustomers) || JSON.stringify(invoices) !== JSON.stringify(sentInvoices);
+          if (editedMeanwhile) {   /* keep edits made while the upload was running, add the incoming ones */
+            const lv = rgceMergeAll(sentCustomers, customers, mc, sentInvoices, invoices, mi);
+            customers = lv.customers; invoices = lv.invoices;
+          } else {
+            customers = rgceNormCust(rgceClone(mc)); invoices = rgceNormInv(rgceClone(mi));
+          }
+          rgceSeedRows();
+          try { rebuildProductIndex(); } catch (e) {}
+          refreshAddressFilter();
+          renderTable();
+          try { renderInvoiceList(); renderInvoiceStats(); } catch (e) {}
+          const who = (merged.writer && merged.writer.name) ? merged.writer.name : 'another device';
+          let msg = '🔀 Saved & combined safely with changes from ' + who + ': ';
+          msg += incoming.length > 3 ? incoming.slice(0, 3).join(' | ') + ' | +' + (incoming.length - 3) + ' more' : incoming.join(' | ');
+          if (merged.conflicts.length) msg += ' — same field edited on both, newer edit kept: ' + merged.conflicts.slice(0, 3).join(', ');
+          msg += ' · ' + rgceStamp12((merged.writer && merged.writer.at) || Date.now());
+          showToast(msg, 'info', 12000);
+        }
+        rgceLatestCloud = { c: mc, i: mi, cs: rgceStableStr(mc), is: rgceStableStr(mi), at: Date.now(), writer: me };
+        lastPushedHash = JSON.stringify(mc);
+        lastPushedInvoiceHash = JSON.stringify(mi);
+        lastCloudSeen = { c: rgceStableStr(mc), i: rgceStableStr(mi) };
+        sentCustomers = mc; sentInvoices = mi;     /* the cloud copy now = merged result */
+        if (incoming.length) persistPendingSync();
+        clearPendingSyncIfMatches(customers, invoices);
         if (sentCustomers.length) { Promise.resolve(syncConfirmedCustomersToSheet(sentCustomers)).catch(function () {}); }
         updateCloudBadge('online', 'Cloud: Synced');
         if (!silent) showToast('☁️ Synced to cloud', 'success');
@@ -4516,8 +4676,9 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     async function logTxn(customer, txn) {
       customer.transactionHistory = customer.transactionHistory || [];
       customer.transactionHistory.unshift({
-        date: new Date().toLocaleString(),
+        date: rgceStamp12(),
         ts: Date.now(),
+        device: rgceDeviceInfo().name,
         type: txn.type || '',
         amount: Number(txn.amount) || 0,
         note: txn.note || ''
@@ -5243,7 +5404,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           type = 'Adjustment';
         }
         logTxn(c, { type, amount: appliedAmount, note });
-        c.note = `[${new Date().toLocaleDateString()}] ${type}: ${appliedAmount}${note ? ' – ' + note : ''}\n` + (c.note || '');
+        c.note = `[${rgceStamp12()}] ${type}: ${appliedAmount}${note ? ' – ' + note : ''} · by ${rgceDeviceInfo().name}\n` + (c.note || '');
         saveData(); renderTable(); closeModal();
         showToast('Payment saved.', 'success');
       });
@@ -5315,6 +5476,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         c.due = newDue;
         c.paid = newPaid;
         c.note = document.getElementById('editNote').value;
+        if (changes.length > 0) c.note = `[${rgceStamp12()}] Edited: ${changes.join(', ')} · by ${rgceDeviceInfo().name}\n` + c.note;
         if (changes.length > 0) logTxn(c, { type: 'Edit Adjustment', amount: 0, note: 'Manual Edit: ' + changes.join(', ') });
         saveData(); refreshAddressFilter(); renderTable(); closeModal();
         showToast('Customer updated.', 'success');
@@ -5334,7 +5496,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       document.getElementById('confirmDeleteBtn').addEventListener('click', () => rgceGate(() => {
         if (c.transactionHistory && c.transactionHistory.length > 0) {
           c.note = (c.note || '') + '\n\n--- Transaction History ---\n' +
-            c.transactionHistory.map(t => `${t.date} | ${t.type} | ${t.amount} | ${t.note || ''}`).join('\n');
+            c.transactionHistory.map(t => `${t.date} | ${t.type} | ${t.amount} | ${t.note || ''}${t.device ? ' | ' + t.device : ''}`).join('\n');
         }
         customers = customers.filter(x => x.id !== id);
         saveData(); refreshAddressFilter(); renderTable(); closeModal();
@@ -5450,7 +5612,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           { h: 'Amount', w: 15, a: 'right' },
           { h: 'Notes' }
         ],
-        rows: tx.map((t, i) => [i + 1, escapeHtml(t.date || ''), escapeHtml(t.type || ''), formatMoneyOrZero(t.amount), escapeHtml(t.note || '')]),
+        rows: tx.map((t, i) => [i + 1, escapeHtml(t.date || ''), escapeHtml(t.type || ''), formatMoneyOrZero(t.amount), escapeHtml((t.note || '') + (t.device ? ' · ' + t.device : ''))]),
         emptyText: 'No transaction history recorded.',
         last: ''
       };
@@ -8953,6 +9115,33 @@ background: var(--panel-alt); color: var(--text); font-family: inherit; font-siz
             finish(); bump('w', 1); bump('e', 1);
             var code = err && (err.code || err.message) || 'unknown';
             log('error', code === 'permission-denied' ? 'permission_denied' : 'write_failed', 'Write to ' + path + ' failed · ' + code, 'error');
+            throw err;
+          });
+        };
+      }
+      /* safe-merge saves (transactions) */
+      if (typeof fb.runTransaction === 'function') {
+        var oTxn = fb.runTransaction;
+        fb.runTransaction = function () {
+          S.pendingWrites++;
+          var p; try { p = oTxn.apply(this, arguments); } catch (err) { S.pendingWrites = Math.max(0, S.pendingWrites - 1); throw err; }
+          return Promise.resolve(p).then(function (r) {
+            S.pendingWrites = Math.max(0, S.pendingWrites - 1);
+            try {
+              if (r && Array.isArray(r.customers) && Array.isArray(r.invoices)) {
+                var c = toMap(r.customers, 'c'), i = toMap(r.invoices, 'i'), tot = 0;
+                c.forEach(function (v) { tot += v.length; }); i.forEach(function (v) { tot += v.length; });
+                var snap = { c: c, i: i, bytes: tot + 400 };
+                bump('w', 1, snap.bytes); S.writeTimes.push(Date.now()); if (S.writeTimes.length > 200) S.writeTimes.shift();
+                onShopWriteOk(snap);
+                log('sync', 'cloud_save', 'shops document saved (safe merge) · ' + snap.c.size + ' customers, ' + snap.i.size + ' invoices · ' + fmtBytes(snap.bytes));
+              }
+            } catch (e) { }
+            return r;
+          }, function (err) {
+            S.pendingWrites = Math.max(0, S.pendingWrites - 1); bump('w', 1); bump('e', 1);
+            var code = err && (err.code || err.message) || 'unknown';
+            log('error', code === 'permission-denied' ? 'permission_denied' : 'write_failed', 'Safe-merge save failed · ' + code, 'error');
             throw err;
           });
         };
