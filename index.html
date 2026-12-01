@@ -718,6 +718,16 @@ border: 1px solid #30363d; border-radius: 3px; letter-spacing: 0.4px; font-weigh
 .amount-block { border: 1px solid var(--border); padding: 14px 10px; text-align: center; background: var(--panel-alt); border-radius: 4px; }
 .amount-block .amount-label { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700; letter-spacing: 0.4px; }
 .amount-block .amount-value { font-size: 22px; font-weight: 700; color: var(--primary); margin-top: 4px; }
+.note-line { display:flex; align-items:flex-start; gap:10px; padding:5px 6px; border-radius:4px; white-space:normal; cursor:pointer; }
+.note-line:hover { background: rgba(127,127,127,.12); }
+.note-line.marked { background: rgba(224,82,99,.16); }
+.note-line input { width:16px; height:16px; margin-top:2px; flex:0 0 auto; cursor:pointer; accent-color:#e05263; }
+.note-line span { flex:1; min-width:0; word-break:break-word; }
+.note-bar { display:none; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; font-size:12px; }
+.note-bar.on { display:flex; }
+.cap-box { display:inline-block; padding:6px 14px; border-radius:6px; background:repeating-linear-gradient(135deg, rgba(127,127,127,.22) 0 3px, transparent 3px 7px); border:1px solid rgba(127,127,127,.5); font:700 22px/1.2 monospace; letter-spacing:5px; user-select:none; -webkit-user-select:none; }
+.cap-box i { display:inline-block; font-style:normal; }
+.note-bar .note-count { font-weight:700; }
 .note-area { background: var(--panel-alt); border: 1px solid var(--border); padding: 12px; font-size: 13px; white-space: pre-wrap; min-height: 48px; margin-bottom: 10px; font-family: inherit; color: var(--text); border-radius: 4px; line-height: 1.5; }
 .warning-box { border: 1px solid var(--danger); background: var(--danger-bg); color: var(--danger); padding: 12px 14px; font-size: 13px; margin: 10px 0; font-weight: 600; border-radius: 4px; }
 .info-box { border: 1px solid var(--primary); background: var(--primary-light); color: var(--text); padding: 12px 14px; font-size: 13px; margin: 10px 0; border-radius: 4px; }
@@ -1508,25 +1518,6 @@ body.dark-mode #rgceHub .rzp-hero{color:#ffd27a}
 #modalOverlay.open,#fbmOverlay.open,#rgceSafePanel{min-height:calc(100vh - 150px);cursor:default}
 #rgceSafePanel{align-items:flex-start}
 </style>
-<style id="rgce-cap-css">
-.cap-box{display:flex;flex-direction:column;align-items:center;gap:14px;padding:8px 0 2px}
-.cap-img{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;width:100%;max-width:320px;height:78px;border:1px solid var(--border);border-radius:12px;background:linear-gradient(135deg,var(--panel-alt),var(--bg));color:var(--muted);overflow:hidden;user-select:none;-webkit-user-select:none;pointer-events:none}
-.cap-img svg{position:absolute;inset:0;width:100%;height:100%}
-.cap-img b{position:relative;display:inline-block;font:800 34px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px}
-.cap-row{display:flex;gap:8px;width:100%;max-width:320px}
-.cap-in{flex:1;min-width:0;height:54px;padding:0 12px;border:2px solid var(--border);border-radius:12px;background:var(--panel);color:var(--text);font:700 24px/1 ui-monospace,Menlo,Consolas,monospace;text-align:center;letter-spacing:.35em;text-indent:.35em;text-transform:uppercase;outline:none;transition:border-color .15s,box-shadow .15s}
-.cap-in::placeholder{font:500 14px/1 system-ui,sans-serif;letter-spacing:.02em;text-indent:0;text-transform:none;color:var(--muted)}
-.cap-in:focus{border-color:var(--primary);box-shadow:0 0 0 4px rgba(31,78,121,.16)}
-.cap-in.bad{border-color:var(--danger);animation:capShake .35s}
-.cap-re{width:54px;height:54px;flex:none;border:2px solid var(--border);border-radius:12px;background:var(--panel);color:var(--muted);font-size:16px;cursor:pointer}
-.cap-re:hover{color:var(--primary);border-color:var(--primary)}
-#editClearHost{margin-top:8px}
-.cap-box.cap-inline{width:100%;align-items:stretch;margin-top:6px;padding:12px;border:1px dashed var(--border);border-radius:12px;background:var(--panel-alt)}
-.cap-inline .cap-img,.cap-inline .cap-row{align-self:center}
-.cap-actions{display:flex;justify-content:flex-end;gap:8px}
-@keyframes capShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
-@media(prefers-reduced-motion:reduce){.cap-in.bad{animation:none}}
-</style>
 </head>
 <body>
 <div id="rgceSplash" aria-live="polite">
@@ -1614,9 +1605,8 @@ body.dark-mode #rgceHub .rzp-hero{color:#ffd27a}
     <!-- LINE 1 -->
     <div class="hdr2-row hdr2-top">
       <button type="button" class="dcu-brand" data-dcu-act="view:home" data-no-bn title="Home"><img class="rz-img rz-hdr" data-fc="dcu-seal-sm rgce-logo" alt="Roza Gift Corner &amp; Electric" data-rz decoding="async" onerror="rzLogoFail(this)"><span class="rz-hide"><b>Roza Gift Corner &amp; Electric</b><small>RGCE SparkDesk</small></span></button>
-      <button type="button" class="hdr-pill hdr-pill-outline dcu-menu-btn" id="dcuMenuBtn" aria-label="Open sidebar" aria-expanded="false" aria-controls="dcuNav" data-no-bn><i class="fas fa-bars" aria-hidden="true"></i></button>
+      <button type="button" class="hdr-pill hdr-pill-outline dcu-menu-btn" id="dcuMenuBtn" aria-expanded="false" aria-controls="dcuNav" data-no-bn><i class="fas fa-bars" aria-hidden="true"></i><span data-dcu="menu">Menu</span></button>
       <nav class="dcu-nav" id="dcuNav" aria-label="Main" data-no-bn></nav>
-      <div class="dcu-nav-scrim" id="dcuNavScrim"></div>
       <div class="hdr2-group">
         <span id="hdrMonitorSlot"></span>
       </div>
@@ -2368,7 +2358,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import {
       initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-      doc, setDoc, getDoc, getDocFromServer, serverTimestamp, onSnapshot
+      doc, setDoc, getDoc, getDocFromServer, serverTimestamp, onSnapshot, runTransaction
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -2419,7 +2409,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       auth, db,
       signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail,
       signInWithGoogle, isAllowedUser, OWNER_UID,
-      doc, setDoc, getDoc, getDocFromServer, serverTimestamp, onSnapshot
+      doc, setDoc, getDoc, getDocFromServer, serverTimestamp, onSnapshot, runTransaction
     };
     window.dispatchEvent(new Event('firebase-ready'));
   </script>
@@ -2546,6 +2536,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     let txnSheetData = [];
     let txnRefreshTimer = null;
     let txnOnline = false;
+    let txnViewCleared = false;   /* true after "Remove from App": the in-app copy is gone, the Google Sheet is untouched */
 
     let currentUser = null;
     // Nothing that reads, pulls, syncs, backs up or prints customer data may run before login.
@@ -2902,6 +2893,19 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     }
     function parseTxnDate(str) {
       if (!str) return null;
+      str = String(str);
+      /* our own format: "30 Nov 2026, 03:45 PM" (parsed by hand so every browser reads it the same way) */
+      const mn = str.match(/^(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\.?,?\s+(\d{4})(?:,?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?)?/);
+      if (mn) {
+        const MI = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+        const mo = MI[mn[2].toLowerCase()];
+        if (mo != null) {
+          let hh = parseInt(mn[4] || '0', 10); const mi = parseInt(mn[5] || '0', 10);
+          if (mn[7]) { const pm = /p/i.test(mn[7]); if (pm && hh < 12) hh += 12; if (!pm && hh === 12) hh = 0; }
+          const dd = new Date(parseInt(mn[3], 10), mo, parseInt(mn[1], 10), hh, mi, parseInt(mn[6] || '0', 10));
+          if (!isNaN(dd.getTime())) return dd;
+        }
+      }
       let d = new Date(str);
       if (!isNaN(d.getTime())) return d;
       const m = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,\s*(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
@@ -3578,9 +3582,17 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         try { localStorage.setItem('rgce_device_id', id); } catch (e) {}
       }
       const ua = navigator.userAgent || '';
-      const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iPhone/iPad' : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Device';
+      const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad|iPod/.test(ua) ? 'iPhone/iPad' : /Windows/.test(ua) ? 'Windows Desktop' : /Mac OS X/.test(ua) ? 'Mac Desktop' : /Linux/.test(ua) ? 'Linux Desktop' : 'Device';
       const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
       return { id: id, name: br + ' on ' + os + ' #' + id, at: Date.now() };
+    }
+    /* exact date + time in 12-hour format, e.g. "30 Nov 2026, 03:45 PM" (month in English so every report/parser reads it the same way) */
+    function rgceStamp12(ms) {
+      const d = ms ? new Date(ms) : new Date();
+      const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      let h = d.getHours(); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+      const two = function (n) { return (n < 10 ? '0' : '') + n; };
+      return d.getDate() + ' ' + M[d.getMonth()] + ' ' + d.getFullYear() + ', ' + two(h) + ':' + two(d.getMinutes()) + ' ' + ap;
     }
     function rgceNormCust(arr) {
       return (Array.isArray(arr) ? arr : []).map(function (c) {
@@ -3642,6 +3654,154 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       Object.keys(io).forEach(function (k) { if (!inn[k]) out.push('Invoice ' + ((io[k] && io[k].invoiceNumber) || '') + ' (deleted)'); });
       return out;
     }
+
+    /* ===== Safe two-device merge =====
+       BASE = the cloud copy this device last saw, LOCAL = this device now, REMOTE = the cloud copy right now.
+       Changes made on two devices at the same time are COMBINED row by row instead of one device overwriting the other:
+       - a row changed on only one device keeps that change
+       - a row changed on both: every field is combined; due / paid are added up (base + change here + change there);
+         payment-history entries from both devices are kept; if the same text field was edited differently the newer edit wins and it is reported
+       - new rows from either device are kept; a row deleted on one device is deleted only if the other device did not touch it */
+    function rgceClone(v) { return JSON.parse(JSON.stringify(v)); }
+    function rgceParseArr(s) { try { const a = JSON.parse(s || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    function rgceWithTimeout(p, ms) {
+      return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { const e = new Error('timeout'); e.code = 'timeout'; rej(e); }, ms); })]);
+    }
+    function rgceMergeHist(b, l, r) {
+      const S = rgceStableStr, arr = function (x) { return Array.isArray(x) ? x : []; };
+      const bs = {}, ls = {}, rs = {};
+      arr(b).forEach(function (x) { bs[S(x)] = 1; });
+      arr(l).forEach(function (x) { ls[S(x)] = 1; });
+      arr(r).forEach(function (x) { rs[S(x)] = 1; });
+      const seen = {}, out = [];
+      const add = function (x, other) { const k = S(x); if (seen[k]) return; if (bs[k] && !other[k]) return; seen[k] = 1; out.push(x); };
+      arr(l).forEach(function (x) { add(x, rs); });
+      arr(r).forEach(function (x) { add(x, ls); });
+      out.sort(function (a, c) { return (Number(c && c.ts) || 0) - (Number(a && a.ts) || 0); });
+      if (out.length > 50) out.length = 50;
+      return out;
+    }
+    /* note = many lines (newest on top). Two devices each add their own line -> keep BOTH, newest first. */
+    function rgceMergeNote(b, l, r) {
+      const sp = function (t) { return String(t == null ? '' : t).split('\n'); };
+      const bl = sp(b), ll = sp(l), rl = sp(r);
+      const inB = {}, inL = {}, inR = {};
+      bl.forEach(function (x) { inB[x] = 1; }); ll.forEach(function (x) { inL[x] = 1; }); rl.forEach(function (x) { inR[x] = 1; });
+      let out = rl.filter(function (x) { return !(inB[x] && !inL[x]); });          /* start from the other device's note, drop lines deleted here */
+      const added = [];
+      ll.forEach(function (x, i) { if (x !== '' && !inB[x] && !inR[x]) added.push({ x: x, i: i }); });
+      let top = 0;
+      added.forEach(function (o) {                                                  /* lines written here: put them back where they were */
+        let at = -1;
+        for (let j = o.i - 1; j >= 0 && at < 0; j--) { const k = out.lastIndexOf(ll[j]); if (k >= 0) at = k; }
+        if (at < 0) { out.splice(top, 0, o.x); top++; } else out.splice(at + 1, 0, o.x);
+      });
+      /* the block of stamped lines at the very top ("[30 Nov 2026, 03:05 PM] ...") is sorted newest first */
+      const MI = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+      const tm = function (line) {
+        const m = String(line).match(/^\[(\d{1,2}) ([A-Za-z]{3}) (\d{4}), (\d{2}):(\d{2}) (AM|PM)\]/); if (!m) return null;
+        let h = +m[4] % 12; if (m[6] === 'PM') h += 12;
+        return new Date(+m[3], MI[m[2].toLowerCase()] || 0, +m[1], h, +m[5]).getTime();
+      };
+      let n = 0; while (n < out.length && tm(out[n]) != null) n++;
+      const head = out.slice(0, n).map(function (x, i) { return { x: x, t: tm(x), i: i }; });
+      head.sort(function (a, c) { return (c.t - a.t) || (a.i - c.i); });
+      return head.map(function (o) { return o.x; }).concat(out.slice(n)).join('\n');
+    }
+    /* Note field: merged LINE by LINE, so lines added on two devices at the same time are BOTH kept (newest on top).
+       A line deleted/edited on one device disappears only if the other device did not keep it. */
+    function rgceLineTs(line) {
+      const m = String(line).match(/^\s*\[(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4}),\s*(\d{1,2}):(\d{2})\s*([AaPp][Mm])\]/);
+      if (!m) return 0;
+      const MI = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+      const mo = MI[m[2].toLowerCase()]; if (mo == null) return 0;
+      let h = parseInt(m[4], 10); const pm = /p/i.test(m[6]); if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0;
+      const t = new Date(parseInt(m[3], 10), mo, parseInt(m[1], 10), h, parseInt(m[5], 10)).getTime();
+      return isNaN(t) ? 0 : t;
+    }
+    function rgceMergeNote(b, l, r, lt, rt) {
+      const sp = function (x) { return String(x == null ? '' : x).split(/\r?\n/); };
+      const bl = sp(b), ll = sp(l), rl = sp(r), bs = {}, ls = {}, rs = {}, seen = {}, fresh = [];
+      bl.forEach(function (x) { bs[x] = 1; }); ll.forEach(function (x) { ls[x] = 1; }); rl.forEach(function (x) { rs[x] = 1; });
+      const addNew = function (arr, side) {
+        arr.forEach(function (x) { if (!x.trim() || bs[x] || seen[x]) return; seen[x] = 1; fresh.push({ x: x, t: rgceLineTs(x) || side || 0 }); });
+      };
+      addNew(ll, lt); addNew(rl, rt);
+      fresh.sort(function (a, c) { return c.t - a.t; });
+      const kept = bl.filter(function (x) { return x.trim() ? (ls[x] && rs[x]) : true; });
+      return fresh.map(function (f) { return f.x; }).concat(kept).join('\n');
+    }
+    function rgceMergeCustRow(b, l, r, res) {
+      const bb = b || {}, out = {}, keys = {}, S = rgceStableStr, clash = [];
+      [bb, l, r].forEach(function (o) { Object.keys(o).forEach(function (k) { keys[k] = 1; }); });
+      const lt = Number(l.modifiedAt) || 0, rt = Number(r.modifiedAt) || 0;
+      let combinedMoney = false;
+      Object.keys(keys).forEach(function (k) {
+        if (k === 'modifiedAt') return;
+        const bv = bb[k], lv = l[k], rv = r[k], sb = S(bv), sl = S(lv), sr = S(rv);
+        if (sl === sr) out[k] = lv;
+        else if (sl === sb) out[k] = rv;
+        else if (sr === sb) out[k] = lv;
+        else if (k === 'transactionHistory') out[k] = rgceMergeHist(bv, lv, rv);
+        else if (k === 'note') out[k] = rgceMergeNote(bv, lv, rv, lt, rt);
+        else if (k === 'note') out[k] = rgceMergeNote(bv, lv, rv);
+        else if ((k === 'due' || k === 'paid') && b) {
+          const x = Number(bv) || 0;
+          out[k] = Math.max(0, Math.round(x + ((Number(lv) || 0) - x) + ((Number(rv) || 0) - x)));
+          combinedMoney = true;
+        } else { out[k] = (lt > rt) ? lv : rv; clash.push(k); }
+      });
+      const mt = Math.max(lt, rt); if (mt) out.modifiedAt = mt;
+      const nm = l.name || r.name || 'Customer';
+      if (combinedMoney) res.notes.push(nm + ': due/paid from both devices combined');
+      if (clash.length) res.conflicts.push(nm + ' (' + clash.join(', ') + ')');
+      return out;
+    }
+    function rgceMergeRows(baseArr, localArr, remoteArr, mergeRow, label, res) {
+      const idx = function (arr) { const m = new Map(); (arr || []).forEach(function (x, i) { m.set(rgceRowKey(x, i), x); }); return m; };
+      const B = idx(baseArr), L = idx(localArr), R = idx(remoteArr);
+      const same = function (a, c) { return rgceStableStr(rgceStrip(a)) === rgceStableStr(rgceStrip(c)); };
+      const out = [], used = {};
+      R.forEach(function (r, k) {
+        used[k] = 1;
+        const l = L.get(k), b = B.get(k);
+        if (!l) {
+          if (b && same(b, r)) return;                                  /* deleted here, untouched there -> stays deleted */
+          if (b) res.notes.push(label(r) + ': deleted here but changed on another device - kept');
+          out.push(r); return;                                          /* new there, or changed there -> keep */
+        }
+        if (same(l, r)) { out.push(l); return; }
+        if (b && same(b, l)) { out.push(r); return; }                   /* only the other device changed it */
+        if (b && same(b, r)) { out.push(l); return; }                   /* only this device changed it */
+        out.push(mergeRow(b, l, r));                                    /* changed on both */
+      });
+      L.forEach(function (l, k) {
+        if (used[k]) return;
+        const b = B.get(k);
+        if (!b) { out.push(l); return; }                                /* new on this device */
+        if (same(b, l)) return;                                         /* deleted on the other device, untouched here */
+        res.notes.push(label(l) + ': deleted on another device but changed here - kept');
+        out.push(l);
+      });
+      return out;
+    }
+    function rgceMergeAll(baseC, localC, remoteC, baseI, localI, remoteI) {
+      const res = { customers: [], invoices: [], conflicts: [], notes: [] };
+      const nc = function (a) { return rgceNormCust(rgceClone(Array.isArray(a) ? a : [])); };
+      const ni = function (a) { return rgceNormInv(rgceClone(Array.isArray(a) ? a : [])); };
+      res.customers = rgceMergeRows(nc(baseC), nc(localC), nc(remoteC),
+        function (b, l, r) { return rgceMergeCustRow(b, l, r, res); },
+        function (x) { return (x && x.name) || 'Customer'; }, res);
+      res.invoices = rgceMergeRows(ni(baseI), ni(localI), ni(remoteI),
+        function (b, l, r) {
+          res.conflicts.push('Invoice ' + (l.invoiceNumber || ''));
+          return ((Number(l.modifiedAt) || 0) > (Number(r.modifiedAt) || 0)) ? l : r;
+        },
+        function (x) { return 'Invoice ' + ((x && x.invoiceNumber) || ''); }, res);
+      res.customers = rgceClone(res.customers);   /* drops undefined values (Firestore rejects them) */
+      res.invoices = rgceClone(res.invoices);
+      return res;
+    }
     function rgceOnRemote(cloud) {
       const cC = Array.isArray(cloud.customers) ? cloud.customers : [];
       const cI = Array.isArray(cloud.invoices) ? cloud.invoices : [];
@@ -3670,6 +3830,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       if (!desc.length) msg = '🔄 Data updated from ' + who;
       else if (desc.length > 3) msg = '🔄 ' + who + ' changed ' + desc.slice(0, 3).join(' | ') + ' | +' + (desc.length - 3) + ' more';
       else msg = '🔄 ' + who + ' changed ' + desc.join(' | ');
+      msg += ' · ' + rgceStamp12((writer && writer.at) || Date.now());
       showToast(msg, 'info', 10000);
     }
     function rgceStartLive() {
@@ -3718,7 +3879,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     function rgceConflictReview(cloudC, cloudI, devC, devI, info) {
       info = info || {};
       return new Promise(function (resolve) {
-        const fmt = function (ms) { return ms ? new Date(ms).toLocaleString() : '—'; };
+        const fmt = function (ms) { return ms ? rgceStamp12(ms) : '—'; };
         const newerSide = function (e) { const a = e.d && e.d.modifiedAt, b = e.c && e.c.modifiedAt; return (a && b && a !== b) ? (a > b ? 'd' : 'c') : ''; };
         const defPick = function (e) {
           if (e.status === 'Only on Device') return 'd';
@@ -4085,6 +4246,8 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           if (cs !== lastCloudSeen.c || is !== lastCloudSeen.i) {
             if (cs === rgceStableStr(customers) && is === rgceStableStr(invoices)) {
               lastCloudSeen = { c: cs, i: is };
+            } else if (!rgceMergeAll(rgceParseArr(lastPushedHash), customers, cloudC, rgceParseArr(lastPushedInvoiceHash), invoices, cloudI).conflicts.length) {
+              /* the two devices changed different things: they are combined safely inside the upload transaction below */
             } else {
               rgceConflictOpen = true;
               let choice;
@@ -4108,6 +4271,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
               }
               holdPendingSync(false);
               lastCloudSeen = { c: cs, i: is };
+              lastPushedHash = JSON.stringify(cloudC); lastPushedInvoiceHash = JSON.stringify(cloudI);   /* the reviewed cloud copy is the merge base */
             }
           }
         }
@@ -4119,30 +4283,69 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         sentCustomers = JSON.parse(JSON.stringify(customers));
         sentInvoices = JSON.parse(JSON.stringify(invoices));
         const ref = window.FB.doc(window.FB.db, 'shops', currentUser.uid);
-        const payload = {
-          ownerEmail: currentUser.email,
-          customers: sentCustomers,
-          invoices: sentInvoices,
-          customerCount: sentCustomers.length,
-          invoiceCount: sentInvoices.length,
-          updatedAt: window.FB.serverTimestamp(),
-          appVersion: '1.10.6-live-reports'
-        };
         const me = rgceDeviceInfo();
-        if (!rgceNoWriter) payload.lastWriter = me;
+        const baseC = rgceParseArr(lastPushedHash), baseI = rgceParseArr(lastPushedInvoiceHash);
+        const mine = { c: sentCustomers, i: sentInvoices };
+        /* ONE atomic step: read the newest cloud copy, combine it with this device's changes, write the result.
+           Another device (or the Admin panel) can never be overwritten between the check and the write. */
+        const writeOnce = function () {
+          return window.FB.runTransaction(window.FB.db, async function (tx) {
+            const snap = await tx.get(ref);
+            const d = snap.exists() ? (snap.data() || {}) : {};
+            const m = rgceMergeAll(baseC, mine.c, d.customers, baseI, mine.i, d.invoices);
+            const payload = {
+              ownerEmail: currentUser.email,
+              customers: m.customers,
+              invoices: m.invoices,
+              customerCount: m.customers.length,
+              invoiceCount: m.invoices.length,
+              updatedAt: window.FB.serverTimestamp(),
+              appVersion: '1.10.6-live-reports'
+            };
+            if (!rgceNoWriter) payload.lastWriter = me;
+            tx.set(ref, payload, { merge: true });
+            m.writer = d.lastWriter || null;
+            return m;
+          });
+        };
+        let merged;
         try {
-          await window.FB.setDoc(ref, payload, { merge: true });
+          merged = await rgceWithTimeout(writeOnce(), 25000);
         } catch (we) {
           if (we && we.code === 'permission-denied' && !rgceNoWriter) {
-            rgceNoWriter = true; delete payload.lastWriter;
-            await window.FB.setDoc(ref, payload, { merge: true });
+            rgceNoWriter = true;
+            merged = await rgceWithTimeout(writeOnce(), 25000);
           } else throw we;
         }
-        rgceLatestCloud = { c: sentCustomers, i: sentInvoices, cs: rgceStableStr(sentCustomers), is: rgceStableStr(sentInvoices), at: Date.now(), writer: me };
-        lastPushedHash = JSON.stringify(sentCustomers);
-        lastPushedInvoiceHash = JSON.stringify(sentInvoices);
-        lastCloudSeen = { c: rgceStableStr(sentCustomers), i: rgceStableStr(sentInvoices) };
-        clearPendingSyncIfMatches(sentCustomers, sentInvoices);
+        const mc = merged.customers, mi = merged.invoices;
+        const incoming = rgceDescribe(sentCustomers, mc, sentInvoices, mi);   /* what arrived from the other device(s) */
+        if (incoming.length) {
+          const editedMeanwhile = JSON.stringify(customers) !== JSON.stringify(sentCustomers) || JSON.stringify(invoices) !== JSON.stringify(sentInvoices);
+          if (editedMeanwhile) {   /* keep edits made while the upload was running, add the incoming ones */
+            const lv = rgceMergeAll(sentCustomers, customers, mc, sentInvoices, invoices, mi);
+            customers = lv.customers; invoices = lv.invoices;
+          } else {
+            customers = rgceNormCust(rgceClone(mc)); invoices = rgceNormInv(rgceClone(mi));
+          }
+          rgceSeedRows();
+          try { rebuildProductIndex(); } catch (e) {}
+          refreshAddressFilter();
+          renderTable();
+          try { renderInvoiceList(); renderInvoiceStats(); } catch (e) {}
+          const who = (merged.writer && merged.writer.name) ? merged.writer.name : 'another device';
+          let msg = '🔀 Saved & combined safely with changes from ' + who + ': ';
+          msg += incoming.length > 3 ? incoming.slice(0, 3).join(' | ') + ' | +' + (incoming.length - 3) + ' more' : incoming.join(' | ');
+          if (merged.conflicts.length) msg += ' — same field edited on both, newer edit kept: ' + merged.conflicts.slice(0, 3).join(', ');
+          msg += ' · ' + rgceStamp12((merged.writer && merged.writer.at) || Date.now());
+          showToast(msg, 'info', 12000);
+        }
+        rgceLatestCloud = { c: mc, i: mi, cs: rgceStableStr(mc), is: rgceStableStr(mi), at: Date.now(), writer: me };
+        lastPushedHash = JSON.stringify(mc);
+        lastPushedInvoiceHash = JSON.stringify(mi);
+        lastCloudSeen = { c: rgceStableStr(mc), i: rgceStableStr(mi) };
+        sentCustomers = mc; sentInvoices = mi;     /* the cloud copy now = merged result */
+        if (incoming.length) persistPendingSync();
+        clearPendingSyncIfMatches(customers, invoices);
         if (sentCustomers.length) { Promise.resolve(syncConfirmedCustomersToSheet(sentCustomers)).catch(function () {}); }
         updateCloudBadge('online', 'Cloud: Synced');
         if (!silent) showToast('☁️ Synced to cloud', 'success');
@@ -4461,6 +4664,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         catch (e) { throw new Error('Sheet returned invalid JSON.'); }
         if (!json.success || !Array.isArray(json.data)) throw new Error(json.error || 'Invalid data');
         txnSheetData = json.data;
+        txnViewCleared = false;
         txnOnline = true;
         localStorage.setItem(TXN_LAST_SYNC_KEY, new Date().toISOString());
         updateTxnLiveBadge('online');
@@ -4529,15 +4733,21 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         CustomerAddress: customer.address || '',
         Type: txn.type || '',
         Amount: Number(txn.amount) || 0,
-        Note: txn.note || ''
+        Note: txnNoteText(txn.note, rgceDeviceInfo().name)
       };
+    }
+    /* same note style everywhere (customer note, payment history, Google Sheet): "<note> · by <device>" */
+    function txnNoteText(note, device) {
+      note = String(note || '').trim();
+      return (note ? note + ' · ' : '') + 'by ' + (device || rgceDeviceInfo().name);
     }
 
     async function logTxn(customer, txn) {
       customer.transactionHistory = customer.transactionHistory || [];
       customer.transactionHistory.unshift({
-        date: new Date().toLocaleString(),
+        date: rgceStamp12(),
         ts: Date.now(),
+        device: rgceDeviceInfo().name,
         type: txn.type || '',
         amount: Number(txn.amount) || 0,
         note: txn.note || ''
@@ -4546,7 +4756,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       if (txnApiConfigured()) {
         const rec = buildTxnRecord(customer, txn);
         pushTxnToSheet(rec, true).then(ok => {
-          if (ok) {
+          if (ok && !txnViewCleared) {
             txnSheetData.unshift(rec);
             if (document.getElementById('txnTableWrap')) {
               renderTxnStats();
@@ -4571,7 +4781,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
             CustomerAddress: c.address || '',
             Type: t.type || '',
             Amount: Number(t.amount) || 0,
-            Note: t.note || ''
+            Note: txnNoteText(t.note, t.device || 'older record')
           });
         });
       });
@@ -4590,44 +4800,45 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       updateTxnLiveBadge(ok ? 'online' : 'offline');
     }
 
-    function buildAllTransactions() {
-      if (txnOnline && txnSheetData.length > 0) {
-        return txnSheetData.map(r => ({
+    /* Google Sheet row -> list item. The Sheet is the ONLY source: no local copy is ever mixed in. */
+    function txnNormalizeRows(rows) {
+      return (rows || []).map(function (r) {
+        const t = r.Timestamp ? new Date(r.Timestamp).getTime() : NaN;
+        return {
           customerId: r.CustomerID,
           customerName: r.CustomerName || 'Unnamed',
           customerPhone: r.CustomerPhone || '',
           customerAddress: r.CustomerAddress || '',
-          date: r.Timestamp ? new Date(r.Timestamp).toLocaleString() : '',
+          ts: isNaN(t) ? 0 : t,
+          date: isNaN(t) ? '' : rgceStamp12(t),      /* exact date + time, 12-hour */
           type: r.Type || 'Unknown',
           amount: Number(r.Amount) || 0,
           note: r.Note || ''
-        })).sort((a, b) => {
-          const da = parseTxnDate(a.date), db = parseTxnDate(b.date);
-          if (da && db) return db - da;
-          return (b.date || '').localeCompare(a.date || '');
+        };
+      }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+    }
+    function buildAllTransactions() {
+      return txnOnline ? txnNormalizeRows(txnSheetData) : [];
+    }
+    /* One-time export straight from the live sheet. Returned to the caller only - not stored in the app. */
+    async function txnExportFromSheet() {
+      if (!currentUser) { showToast('Login to use the Google Sheet.', 'warning'); return null; }
+      if (!txnApiConfigured()) { showToast('Transaction sheet not configured.', 'error'); return null; }
+      try {
+        const res = await fetch(TXN_APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: await rgceAuthBody({ action: 'getTxnData', spreadsheetId: TXN_SPREADSHEET_ID }),
+          redirect: 'follow'
         });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = JSON.parse(await res.text());
+        if (!json.success || !Array.isArray(json.data)) throw new Error(json.error || 'Invalid data');
+        return txnNormalizeRows(json.data);
+      } catch (err) {
+        showToast('Sheet export failed: ' + err.message + ' — nothing printed.', 'error');
+        return null;
       }
-      const list = [];
-      customers.forEach(c => {
-        (c.transactionHistory || []).forEach((t) => {
-          list.push({
-            customerId: c.id,
-            customerName: c.name || 'Unnamed',
-            customerPhone: c.phone || '',
-            customerAddress: c.address || '',
-            date: t.date || '',
-            type: t.type || 'Unknown',
-            amount: Number(t.amount) || 0,
-            note: t.note || ''
-          });
-        });
-      });
-      list.sort((a, b) => {
-        const da = parseTxnDate(a.date), db = parseTxnDate(b.date);
-        if (da && db) return db - da;
-        return (b.date || '').localeCompare(a.date || '');
-      });
-      return list;
     }
 
     function filterTransactions(all) {
@@ -4651,7 +4862,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         }
         if (custFilter && t.customerId !== custFilter) return false;
         if (from || to) {
-          const td = parseTxnDate(t.date);
+          const td = t.ts ? new Date(t.ts) : parseTxnDate(t.date);
           if (!td) return false;
           if (from && td < from) return false;
           if (to && td > to) return false;
@@ -4731,6 +4942,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       `;
       const footer = `
         <button class="btn btn-outline" id="txnClearFiltersBtn"><i class="fas fa-times"></i> Clear Filters</button>
+        <button class="btn btn-outline" id="txnClearViewBtn" title="Removes the copy shown in this app only. Google Sheet data is not touched."><i class="fas fa-eraser"></i> Remove from App</button>
         <button class="btn btn-primary" id="txnExportBtn"><i class="fas fa-print"></i> Print Statement</button>
         <button class="btn" id="txnCloseBtn">Close</button>
       `;
@@ -4781,6 +4993,12 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         showToast('Filters cleared.', 'info');
       });
       document.getElementById('txnExportBtn').addEventListener('click', printTransactionStatement);
+      document.getElementById('txnClearViewBtn').addEventListener('click', () => {
+        if (!confirm('Remove the transaction list from this app?\n\nOnly the copy shown here is cleared. Your Google Sheet data stays exactly as it is, and you can load it again with Refresh.')) return;
+        txnSheetData = []; txnViewCleared = true;
+        renderTxnStats(); renderTxnTable();
+        showToast('🧹 Removed from app. Google Sheet data is safe.', 'success');
+      });
       document.getElementById('txnRefreshBtn').addEventListener('click', async () => {
         if (!txnApiConfigured()) { showToast('Apps Script URL not configured.', 'error'); return; }
         const ok = await fetchTxnFromSheet(false);
@@ -4798,11 +5016,12 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       if (txnRefreshTimer) clearInterval(txnRefreshTimer);
       txnRefreshTimer = setInterval(() => {
         if (document.getElementById('txnTableWrap')) {
-          if (txnApiConfigured()) {
+          if (txnApiConfigured() && !txnViewCleared) {
             fetchTxnFromSheet(true).then(() => { renderTxnStats(); renderTxnTable(); });
           }
         } else {
           clearInterval(txnRefreshTimer); txnRefreshTimer = null;
+          txnSheetData = []; txnOnline = false;     /* panel closed: nothing stays in the app */
         }
       }, TXN_REFRESH_INTERVAL_MS);
       renderTxnStats(); renderTxnTable();
@@ -4833,9 +5052,11 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       const filtered = filterTransactions(all);
       const wrap = document.getElementById('txnTableWrap');
       if (!wrap) return;
-      const sourceNote = txnOnline
-        ? '<div class="info-box" style="margin-bottom:10px;font-size:12px;">🔴 <strong>Live from Google Sheet.</strong> Changes are saved in real time.</div>'
-        : '<div class="info-box-warning" style="margin-bottom:10px;font-size:12px;">⚠️ <strong>Offline.</strong> Showing in-memory data only.</div>';
+      const sourceNote = txnViewCleared
+        ? '<div class="info-box-warning" style="margin-bottom:10px;font-size:12px;">🧹 <strong>Removed from app.</strong> Nothing is stored here — your Google Sheet data is safe. Press <strong>Refresh</strong> to load it again.</div>'
+        : txnOnline
+        ? '<div class="info-box" style="margin-bottom:10px;font-size:12px;">🔴 <strong>Live from Google Sheet.</strong> Transactions are shown from the sheet only.</div>'
+        : '<div class="info-box-warning" style="margin-bottom:10px;font-size:12px;">⚠️ <strong>Sheet not connected.</strong> Transactions are kept only in the Google Sheet, so nothing is shown. Press <strong>Refresh</strong>.</div>';
       if (filtered.length === 0) {
         wrap.innerHTML = sourceNote + `<div class="txn-empty"><i class="fas fa-receipt"></i>No transactions found.</div>`;
         return;
@@ -4864,14 +5085,24 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       `;
     }
 
-    function printTransactionStatement() {
-      const all = buildAllTransactions();
-      const filtered = filterTransactions(all);
+    async function printTransactionStatement() {
+      const btn = document.getElementById('txnExportBtn');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting from sheet…'; }
+      let exported;
+      try { exported = await txnExportFromSheet(); }
+      finally { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-print"></i> Print Statement'; } }
+      if (!exported) return;                               /* sheet unreachable -> never print from a local copy */
+      const filtered = filterTransactions(exported);       /* filters applied on the fresh export, for this print only */
       const sum = k => filtered.filter(t => (t.type || '').toLowerCase().includes(k)).reduce((s, t) => s + (+t.amount || 0), 0);
+      const f = [];
+      if (txnFilters.search) f.push('"' + txnFilters.search + '"');
+      if (txnFilters.type) f.push(txnFilters.type);
+      if (txnFilters.customer) { const cc = customers.find(x => x.id === txnFilters.customer); f.push(cc ? (cc.name || 'Customer') : 'Customer'); }
+      if (txnFilters.dateFrom || txnFilters.dateTo) f.push((txnFilters.dateFrom || '…') + ' to ' + (txnFilters.dateTo || '…'));
 
       const cfg = {
         title: 'Transaction Statement',
-        meta: [['Date', new Date().toLocaleDateString('en-GB')], ['Records', filtered.length]],
+        meta: [['Printed', rgceStamp12()], ['Source', 'Google Sheet (live)'], ['Filter', f.length ? f.join(' · ') : 'All transactions'], ['Records', filtered.length]],
         section: 'Transactions',
         cols: [
           { h: '#', w: 5, a: 'center' },
@@ -4886,6 +5117,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         last: `<table class="ap-totals"><tr><td>Total Transactions</td><td>${filtered.length}</td></tr><tr><td>Payments Received</td><td>${formatMoneyOrZero(sum('receive'))}</td></tr><tr><td>Due Added</td><td>${formatMoneyOrZero(sum('due added'))}</td></tr><tr><td>Adjustments</td><td>${formatMoneyOrZero(sum('adjust'))}</td></tr></table>`
       };
       printReportWithQR(cfg, { reportUrl: buildLiveReportUrl('transaction_statement') });
+      /* `exported` is a local variable: after this function ends it is gone. Nothing was saved in the app and nothing was removed from the sheet. */
     }
 
     function applyFilters() {
@@ -5122,7 +5354,15 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         </div>
         <div style="margin-top:10px;">
           <label class="text-muted" style="font-weight:700;font-size:11px;letter-spacing:0.4px;text-transform:uppercase;">Notes</label>
+          <div class="note-bar" id="noteBar">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="noteMarkAll"> Mark all</label>
+            <span class="note-count" id="noteCount">0 marked</span>
+            <button class="btn btn-sm btn-danger" id="noteDelMarkedBtn" disabled>Delete Marked</button>
+            <button class="btn btn-sm btn-outline" id="noteUnmarkBtn" disabled>Unmark</button>
+          </div>
           <div class="note-area">${c.note || '—'}</div>
+          <button class="btn btn-sm btn-outline" id="noteManageBtn"><i class="fas fa-pen"></i> Edit Notes</button>
+          <button class="btn btn-sm btn-danger" id="clearNoteBtn">Clear Note</button>
         </div>
       `;
       const footer = `
@@ -5140,6 +5380,104 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       document.getElementById('pvDelBtn').addEventListener('click', () => { closeModal(); setTimeout(() => openDeleteModal(id), 200); });
       document.getElementById('pvPrintBtn').addEventListener('click', () => { closeModal(); setTimeout(() => openPrintPreview(id), 200); });
       document.getElementById('pvHistoryBtn').addEventListener('click', () => { printHistory(id); });
+      /* ---- Edit Notes mode: mark old note lines, delete only those (captcha protected) ---- */
+      const noteAreaEl = document.querySelector('.note-area');
+      const marked = new Set();                                  /* indexes of marked lines in c.note.split('\n') */
+      let manage = false;                                        /* checkboxes + delete bar are hidden until Edit Notes is clicked */
+      function renderNoteLines() {
+        document.getElementById('noteBar').classList.toggle('on', manage);
+        const mb = document.getElementById('noteManageBtn');
+        mb.innerHTML = manage ? '<i class="fas fa-check"></i> Done' : '<i class="fas fa-pen"></i> Edit Notes';
+        if (!manage) { noteAreaEl.textContent = c.note || '—'; return; }
+        const lines = String(c.note || '').split('\n');
+        const real = lines.map((t, i) => [t, i]).filter(p => p[0].trim() !== '');
+        noteAreaEl.innerHTML = real.length ? real.map(p =>
+          `<label class="note-line${marked.has(p[1]) ? ' marked' : ''}"><input type="checkbox" data-i="${p[1]}" ${marked.has(p[1]) ? 'checked' : ''}><span>${escapeHtml(p[0])}</span></label>`
+        ).join('') : '—';
+        document.getElementById('noteCount').textContent = marked.size + ' marked';
+        document.getElementById('noteDelMarkedBtn').disabled = marked.size === 0;
+        document.getElementById('noteUnmarkBtn').disabled = marked.size === 0;
+        const all = document.getElementById('noteMarkAll');
+        all.checked = real.length > 0 && real.every(p => marked.has(p[1]));
+        all.disabled = real.length === 0;
+      }
+      document.getElementById('noteManageBtn').addEventListener('click', () => { manage = !manage; marked.clear(); renderNoteLines(); });
+      noteAreaEl.addEventListener('change', (e) => {
+        const i = e.target && e.target.dataset ? e.target.dataset.i : undefined;
+        if (i === undefined) return;
+        if (e.target.checked) marked.add(+i); else marked.delete(+i);
+        renderNoteLines();
+      });
+      document.getElementById('noteMarkAll').addEventListener('change', (e) => {
+        String(c.note || '').split('\n').forEach((t, i) => { if (t.trim() === '') return; if (e.target.checked) marked.add(i); else marked.delete(i); });
+        renderNoteLines();
+      });
+      document.getElementById('noteUnmarkBtn').addEventListener('click', () => { marked.clear(); renderNoteLines(); });
+
+      /* captcha: random 5-character code, no look-alike characters */
+      function makeCaptcha() {
+        const chars = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        return code;
+      }
+      function showDeleteCaptcha() {
+        let code = makeCaptcha();
+        const n = marked.size;
+        noteAreaEl.innerHTML = `
+          <div style="margin-bottom:8px;">Delete <b>${n}</b> marked note line${n > 1 ? 's' : ''}? Type the code to confirm.</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            <span class="cap-box" id="capCode"></span>
+            <button type="button" class="btn btn-sm btn-outline" id="capRefresh" title="New code"><i class="fas fa-sync-alt"></i></button>
+            <input type="text" id="capInput" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="Enter code" style="width:120px;text-transform:uppercase;">
+          </div>
+          <button class="btn btn-sm btn-danger" id="capDelete">Delete</button>
+          <button class="btn btn-sm" id="capCancel">Cancel</button>`;
+        const paint = () => {
+          document.getElementById('capCode').innerHTML = code.split('').map(ch =>
+            `<i style="transform:rotate(${Math.round(Math.random() * 30 - 15)}deg) translateY(${Math.round(Math.random() * 6 - 3)}px)">${ch}</i>`).join('');
+          document.getElementById('capInput').value = '';
+        };
+        paint();
+        document.getElementById('capRefresh').addEventListener('click', () => { code = makeCaptcha(); paint(); });
+        document.getElementById('capCancel').addEventListener('click', () => renderNoteLines());
+        const run = () => {
+          if (document.getElementById('capInput').value.trim().toUpperCase() !== code) {
+            showToast('Wrong code. Try the new one.', 'error');
+            code = makeCaptcha(); paint(); return;
+          }
+          rgceGate(() => {
+            c.note = String(c.note || '').split('\n').filter((t, i) => !marked.has(i)).join('\n').replace(/^\n+|\n+$/g, '');
+            marked.clear();
+            saveData();
+            renderNoteLines();
+            showToast(n + ' note line' + (n > 1 ? 's' : '') + ' deleted.', 'success');
+          });
+        };
+        document.getElementById('capDelete').addEventListener('click', run);
+        document.getElementById('capInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
+        document.getElementById('capInput').focus();
+      }
+      document.getElementById('noteDelMarkedBtn').addEventListener('click', () => { if (marked.size) showDeleteCaptcha(); });
+      renderNoteLines();
+
+      document.getElementById('clearNoteBtn').addEventListener('click', () => {
+        const noteArea = document.querySelector('.note-area');
+        noteArea.innerHTML = `
+          <div style="margin-bottom:10px;">Are you sure you want to clear this note?</div>
+          <button class="btn btn-sm btn-danger" id="confirmClearNote">Yes</button>
+          <button class="btn btn-sm" id="cancelClearNote">No</button>
+        `;
+        document.getElementById('confirmClearNote').addEventListener('click', () => {
+          c.note = '';
+          saveData();
+          marked.clear(); renderNoteLines();
+          showToast('Note cleared.', 'success');
+        });
+        document.getElementById('cancelClearNote').addEventListener('click', () => {
+          renderNoteLines();
+        });
+      });
     }
 
     function openPaymentModal(id) {
@@ -5245,7 +5583,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           type = 'Adjustment';
         }
         logTxn(c, { type, amount: appliedAmount, note });
-        c.note = `[${new Date().toLocaleDateString()}] ${type}: ${appliedAmount}${note ? ' – ' + note : ''}\n` + (c.note || '');
+        c.note = `[${rgceStamp12()}] ${type}: ${appliedAmount}${note ? ' – ' + note : ''} · by ${rgceDeviceInfo().name}\n` + (c.note || '');
         saveData(); renderTable(); closeModal();
         showToast('Payment saved.', 'success');
       });
@@ -5287,32 +5625,12 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           </div>
           <div class="form-group"><label>Total Due</label><input type="number" id="editDue" value="${c.due || 0}"></div>
           <div class="form-group"><label>Total Paid</label><input type="number" id="editPaid" value="${c.paid || 0}"></div>
-          <div class="form-group full-width"><label>Notes</label><textarea id="editNote" rows="2">${c.note || ''}</textarea><div id="editClearHost"></div></div>
+          <div class="form-group full-width"><label>Notes</label><textarea id="editNote" rows="2">${c.note || ''}</textarea></div>
         </div>
       `;
       const footer = `<button class="btn" id="cancelEditBtn">Cancel</button><button class="btn btn-primary" id="saveEditBtn">Save Changes</button>`;
       openModal('Edit Customer – ' + c.name, body, footer);
       document.getElementById('cancelEditBtn').addEventListener('click', closeModal);
-      (function () {
-        const host = document.getElementById('editClearHost');
-        function showBtn() {
-          host.innerHTML = '<button type="button" class="btn btn-sm btn-danger" id="editClearNoteBtn"><i class="fas fa-eraser"></i> Clear Note</button>';
-          document.getElementById('editClearNoteBtn').addEventListener('click', () => {
-            const m = rgceCaptchaMount(host, {
-              inline: true, okLabel: 'Clear Note',
-              onCancel: showBtn,
-              onOk: () => {
-                c.note = ''; saveData();
-                document.getElementById('editNote').value = '';
-                showToast('Note cleared.', 'success');
-                showBtn();
-              }
-            });
-            m.focus();
-          });
-        }
-        showBtn();
-      })();
       document.getElementById('editAddress').addEventListener('change', (e) => {
         document.getElementById('editCustomAddressGroup').style.display = e.target.value === '__custom__' ? 'flex' : 'none';
       });
@@ -5337,6 +5655,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         c.due = newDue;
         c.paid = newPaid;
         c.note = document.getElementById('editNote').value;
+        if (changes.length > 0) c.note = `[${rgceStamp12()}] Edited: ${changes.join(', ')} · by ${rgceDeviceInfo().name}\n` + c.note;
         if (changes.length > 0) logTxn(c, { type: 'Edit Adjustment', amount: 0, note: 'Manual Edit: ' + changes.join(', ') });
         saveData(); refreshAddressFilter(); renderTable(); closeModal();
         showToast('Customer updated.', 'success');
@@ -5356,7 +5675,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       document.getElementById('confirmDeleteBtn').addEventListener('click', () => rgceGate(() => {
         if (c.transactionHistory && c.transactionHistory.length > 0) {
           c.note = (c.note || '') + '\n\n--- Transaction History ---\n' +
-            c.transactionHistory.map(t => `${t.date} | ${t.type} | ${t.amount} | ${t.note || ''}`).join('\n');
+            c.transactionHistory.map(t => `${t.date} | ${t.type} | ${t.amount} | ${t.note || ''}${t.device ? ' | ' + t.device : ''}`).join('\n');
         }
         customers = customers.filter(x => x.id !== id);
         saveData(); refreshAddressFilter(); renderTable(); closeModal();
@@ -5472,7 +5791,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           { h: 'Amount', w: 15, a: 'right' },
           { h: 'Notes' }
         ],
-        rows: tx.map((t, i) => [i + 1, escapeHtml(t.date || ''), escapeHtml(t.type || ''), formatMoneyOrZero(t.amount), escapeHtml(t.note || '')]),
+        rows: tx.map((t, i) => [i + 1, escapeHtml(t.date || ''), escapeHtml(t.type || ''), formatMoneyOrZero(t.amount), escapeHtml((t.note || '') + (t.device ? ' · ' + t.device : ''))]),
         emptyText: 'No transaction history recorded.',
         last: ''
       };
@@ -7433,7 +7752,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       const body = `
         <div class="form-group">
           <label>Password <span class="required">*</span></label>
-          <input type="text" class="modal-password-input rgce-secret" id="promptPasswordInput" data-own-enter name="rgce_f_prompt" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
+          <input type="text" class="modal-password-input rgce-secret" id="promptPasswordInput" name="rgce_f_prompt" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
           <div class="password-error" id="promptPasswordError">Incorrect password.</div>
         </div>
       `;
@@ -7809,7 +8128,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         <div class="warning-box" style="margin-top:0;"><i class="fas fa-shield-halved"></i> Confidential action. Extra security password required.</div>
         <div class="form-group">
           <label>Extra password <span class="required">*</span></label>
-          <input type="text" class="modal-password-input rgce-secret" id="toolsPwInput" data-own-enter name="rgce_f_tools" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
+          <input type="text" class="modal-password-input rgce-secret" id="toolsPwInput" name="rgce_f_tools" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
           <div class="password-error" id="toolsPwError">Incorrect password.</div>
         </div>`;
       const footer = '<button class="btn" id="toolsPwCancel">Cancel</button><button class="btn btn-primary" id="toolsPwSubmit">Continue</button>';
@@ -7836,65 +8155,10 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       }, 100);
     }
 
-    /* Captcha: type the shown code; Enter or Confirm accepts it. rgceCaptchaMount draws it inside any element,
-       rgceCaptchaGate shows it in its own box (used by Clear Notes in the sidebar). */
-    function rgceCaptchaMount(host, o) {
-      const CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      host.innerHTML = '<div class="cap-box' + (o.inline ? ' cap-inline' : '') + '">'
-        + '<div class="cap-img" aria-label="Captcha code"></div>'
-        + '<div class="cap-row"><input class="cap-in" data-own-enter name="rgce_cap" type="text" inputmode="text" maxlength="5" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other" placeholder="Type code" aria-label="Type the captcha code">'
-        + '<button type="button" class="cap-re" title="New code" aria-label="New code"><i class="fas fa-rotate"></i></button></div>'
-        + '<div class="password-error">Wrong code. Try again.</div>'
-        + (o.inline ? '<div class="cap-actions"><button type="button" class="btn btn-sm cap-no">Cancel</button><button type="button" class="btn btn-sm btn-danger cap-yes">' + (o.okLabel || 'Confirm') + '</button></div>' : '')
-        + '</div>';
-      const img = host.querySelector('.cap-img'), inp = host.querySelector('.cap-in'), err = host.querySelector('.password-error');
-      const rnd = n => { try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; } catch (x) { return Math.floor(Math.random() * n); } };
-      function fresh() {
-        code = ''; for (let i = 0; i < 5; i++) code += CH.charAt(rnd(CH.length));
-        let svg = '<svg viewBox="0 0 300 76" preserveAspectRatio="none" aria-hidden="true">';
-        for (let i = 0; i < 4; i++) svg += '<path d="M0 ' + (10 + rnd(56)) + ' Q 100 ' + rnd(76) + ' 200 ' + (10 + rnd(56)) + ' T 300 ' + rnd(76) + '" fill="none" stroke="currentColor" stroke-opacity=".28" stroke-width="1.6"/>';
-        svg += '</svg>';
-        img.innerHTML = svg + code.split('').map(ch => '<b style="transform:translateY(' + (rnd(11) - 5) + 'px) rotate(' + (rnd(25) - 12) + 'deg);color:hsl(' + (200 + rnd(40)) + ',55%,' + (rnd(2) ? 32 : 42) + '%)">' + ch + '</b>').join('');
-        inp.value = ''; err.classList.remove('visible'); inp.classList.remove('bad');
-      }
-      function submit() {
-        if (inp.value.replace(/\s+/g, '').toUpperCase() === code) {
-          window.__rgceEnterGuard = Date.now() + 600;      // swallow a held / repeated Enter so nothing behind the box fires
-          inp.blur(); o.onOk(); return;
-        }
-        fresh(); err.classList.add('visible'); err.style.display = 'block';
-        void inp.offsetWidth; inp.classList.add('bad'); inp.focus();
-      }
-      fresh();
-      host.querySelector('.cap-re').addEventListener('click', () => { fresh(); inp.focus(); });
-      inp.addEventListener('input', () => { err.classList.remove('visible'); inp.classList.remove('bad'); });
-      inp.addEventListener('keydown', e => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault(); e.stopPropagation();
-        if (!e.repeat) submit();
-      });
-      if (o.inline) {
-        host.querySelector('.cap-yes').addEventListener('click', submit);
-        host.querySelector('.cap-no').addEventListener('click', () => { if (o.onCancel) o.onCancel(); });
-      }
-      return { submit: submit, focus: () => inp.focus() };
-    }
-    function rgceCaptchaGate(title, cb) {
-      const body = '<div class="warning-box" style="margin-top:0;"><i class="fas fa-shield-halved"></i> Confirm this action by typing the code shown below.</div><div id="capHost"></div>';
-      const footer = '<button class="btn" id="capCancel">Cancel</button><button class="btn btn-danger" id="capOk">Confirm</button>';
-      openModal(title, body, footer);
-      const m = rgceCaptchaMount(document.getElementById('capHost'), { onOk: () => { closeModal(); setTimeout(cb, 0); } });
-      document.getElementById('capCancel').addEventListener('click', closeModal);
-      document.getElementById('capOk').addEventListener('click', m.submit);
-      setTimeout(m.focus, 100);
-    }
-
     function handleSidebarAction(action, toolsPassed) {
       if (RGCE_TOOLS_LOCKED[action] && !toolsPassed) {
         if (!rgceRequireLogin()) return;
-        if (action === 'clearNotes') rgceCaptchaGate(RGCE_TOOLS_LOCKED[action], () => handleSidebarAction(action, true));
-        else rgceToolsGate(RGCE_TOOLS_LOCKED[action], () => handleSidebarAction(action, true));
+        rgceToolsGate(RGCE_TOOLS_LOCKED[action], () => handleSidebarAction(action, true));
         return;
       }
       if (['refreshFromCloud', 'googleSheets'].indexOf(action) >= 0 && !rgceRequireLogin()) return;
@@ -8585,10 +8849,6 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         var tag = (target.tagName || '').toLowerCase();
         if (tag === 'textarea' || tag === 'button' || tag === 'a') return;
         if (target.closest && (target.closest('#addCustomerPanel') || target.closest('#invoiceFormPanel') || target.closest('#rgceUnlockBox'))) return;
-        /* inputs that submit themselves (password / captcha boxes) must not also fire the modal's main button */
-        if (target.closest && target.closest('[data-own-enter]')) return;
-        /* a key held down or repeated right after a confirm box closed must never reach the page behind it */
-        if (e.repeat || Date.now() < (window.__rgceEnterGuard || 0)) { e.preventDefault(); return; }
 
         var modalOverlay = document.getElementById('modalOverlay');
         if (modalOverlay && modalOverlay.classList.contains('open')) {
@@ -9034,6 +9294,33 @@ background: var(--panel-alt); color: var(--text); font-family: inherit; font-siz
             finish(); bump('w', 1); bump('e', 1);
             var code = err && (err.code || err.message) || 'unknown';
             log('error', code === 'permission-denied' ? 'permission_denied' : 'write_failed', 'Write to ' + path + ' failed · ' + code, 'error');
+            throw err;
+          });
+        };
+      }
+      /* safe-merge saves (transactions) */
+      if (typeof fb.runTransaction === 'function') {
+        var oTxn = fb.runTransaction;
+        fb.runTransaction = function () {
+          S.pendingWrites++;
+          var p; try { p = oTxn.apply(this, arguments); } catch (err) { S.pendingWrites = Math.max(0, S.pendingWrites - 1); throw err; }
+          return Promise.resolve(p).then(function (r) {
+            S.pendingWrites = Math.max(0, S.pendingWrites - 1);
+            try {
+              if (r && Array.isArray(r.customers) && Array.isArray(r.invoices)) {
+                var c = toMap(r.customers, 'c'), i = toMap(r.invoices, 'i'), tot = 0;
+                c.forEach(function (v) { tot += v.length; }); i.forEach(function (v) { tot += v.length; });
+                var snap = { c: c, i: i, bytes: tot + 400 };
+                bump('w', 1, snap.bytes); S.writeTimes.push(Date.now()); if (S.writeTimes.length > 200) S.writeTimes.shift();
+                onShopWriteOk(snap);
+                log('sync', 'cloud_save', 'shops document saved (safe merge) · ' + snap.c.size + ' customers, ' + snap.i.size + ' invoices · ' + fmtBytes(snap.bytes));
+              }
+            } catch (e) { }
+            return r;
+          }, function (err) {
+            S.pendingWrites = Math.max(0, S.pendingWrites - 1); bump('w', 1); bump('e', 1);
+            var code = err && (err.code || err.message) || 'unknown';
+            log('error', code === 'permission-denied' ? 'permission_denied' : 'write_failed', 'Safe-merge save failed · ' + code, 'error');
             throw err;
           });
         };
@@ -9666,7 +9953,7 @@ background: var(--panel-alt); color: var(--text); font-family: inherit; font-siz
     'Dashboard':'ড্যাশবোর্ড','Refresh from Cloud':'ক্লাউড থেকে রিফ্রেশ','Transaction Tracking':'লেনদেন ট্র্যাকিং','Advanced Filter':'অ্যাডভান্সড ফিল্টার','Live Stats':'লাইভ পরিসংখ্যান',
     'Reports & Data':'রিপোর্ট ও ডেটা','Summary Report':'সারসংক্ষেপ রিপোর্ট','Live Charts':'লাইভ চার্ট','Print Report':'রিপোর্ট প্রিন্ট','Backup / Restore':'ব্যাকআপ / রিস্টোর','Telegram Backup':'টেলিগ্রাম ব্যাকআপ','Google Sheets Sync':'গুগল শিট সিংক',
     'Invoice System':'ইনভয়েস সিস্টেম','Create Invoice':'ইনভয়েস তৈরি','All Invoices':'সব ইনভয়েস','Tools & Settings':'টুলস ও সেটিংস','Clear Notes':'নোট মুছুন','Clear Amounts by Source':'সোর্স অনুযায়ী টাকা মুছুন','Clear All Amounts':'সব টাকা মুছুন','Clear ALL Data':'সব ডেটা মুছুন',
-    'Information':'তথ্য','Shop Details':'দোকানের তথ্য','Developer Info':'ডেভেলপার তথ্য','Total:':'মোট:','Dark':'ডার্ক',
+    'Information':'তথ্য','Shop Details':'দোকানের তথ্য','Developer Info':'ডেভেলপার তথ্য','Menu':'মেনু','Total:':'মোট:','Dark':'ডার্ক',
     'Refresh':'রিফ্রেশ','Sync':'সিংক','Backup':'ব্যাকআপ','Add Customer':'কাস্টমার যোগ','Logout':'লগআউট','Login':'লগইন','Please login to view your data.':'ডেটা দেখতে অনুগ্রহ করে লগইন করুন।','Language / ভাষা':'ভাষা / Language',
     'Record No.':'রেকর্ড নং','Search':'সার্চ','Type to search by name, phone, address, or source…':'নাম, ফোন, ঠিকানা বা সোর্স দিয়ে খুঁজুন…',
     'Gifts • Electrical • Cosmetics — Under One Roof':'গিফট • ইলেকট্রিক • কসমেটিক্স — এক ছাদের নিচে','Last Sync: Never':'সর্বশেষ সিংক: কখনো নয়','Not configured':'কনফিগার করা হয়নি',
@@ -9890,49 +10177,19 @@ html[data-dcu-view="customers"] .dcu-svc>.dcu-nav-btn{background:var(--primary-l
 .dcu-menu button i{width:18px;text-align:center;color:var(--muted);flex:none}
 .dcu-menu button.danger,.dcu-menu button.danger i{color:var(--danger)}
 .dcu-nav-item:last-child>.dcu-menu{left:auto;right:0}
-.hdr2 .dcu-menu-btn,.dcu-drawer-head,.dcu-drawer-foot,.dcu-nav-scrim{display:none}
+.hdr2 .dcu-menu-btn{display:none}
 @media(max-width:1440px){.dcu-brand small{display:none}}
-/* small screens + Android: the header tabs become a left sidebar (drawer) */
-html.dcu-nav-lock{overflow:hidden}
-html[data-dcu-nav="drawer"] .hdr2{position:relative;top:0}
-html[data-dcu-nav="drawer"] .hdr2-top{flex-wrap:wrap}
-html[data-dcu-nav="drawer"] .hdr2 .dcu-menu-btn{display:inline-flex;padding:7px 12px}
-html[data-dcu-nav="drawer"] .dcu-nav{position:fixed;top:0;bottom:0;left:0;z-index:1100;flex:none;width:min(290px,86vw);margin:0;padding:0;display:flex;flex-direction:column;gap:0;background:var(--panel);border-right:1px solid var(--border);overflow:hidden;transform:translateX(-102%);visibility:hidden;transition:transform .26s cubic-bezier(.2,.8,.2,1),visibility 0s linear .26s}
-html[data-dcu-nav="drawer"] .dcu-nav.open{transform:none;visibility:visible;box-shadow:6px 0 28px rgba(0,0,0,.22);transition-delay:0s}
-/* admin-style sidebar: brand header, grouped links, active highlight, account footer */
-.dcu-drawer-scroll{display:contents}
-html[data-dcu-nav="drawer"] .dcu-drawer-head{flex:none;display:flex;align-items:center;gap:10px;padding:14px 14px 12px 16px;border-bottom:1px solid var(--border);padding-top:calc(14px + env(safe-area-inset-top,0px))}
-.dcu-drawer-logo{width:36px;height:36px;flex:none;border-radius:10px;object-fit:contain}
-.dcu-drawer-title{flex:1;min-width:0;line-height:1.25;color:var(--text);font-weight:700;font-size:15px}
-.dcu-drawer-title small{display:block;margin-top:1px;color:var(--muted);font-size:12px;font-weight:500}
-.dcu-drawer-close{width:34px;height:34px;flex:none;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--muted);font-size:15px;cursor:pointer}
-.dcu-drawer-close:hover{background:var(--bg);color:var(--text)}
-html[data-dcu-nav="drawer"] .dcu-drawer-scroll{display:flex;flex-direction:column;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 10px 12px;scrollbar-width:thin}
-html[data-dcu-nav="drawer"] .dcu-nav-item{padding:0}
-html[data-dcu-nav="drawer"] .dcu-nav-btn{width:100%;justify-content:flex-start;padding:14px 12px 5px;pointer-events:none;background:transparent!important;color:var(--muted)!important;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
-html[data-dcu-nav="drawer"] .dcu-nav-item:first-child>.dcu-nav-btn{padding-top:6px}
-html[data-dcu-nav="drawer"] .dcu-nav-btn::after{display:none}
-html[data-dcu-nav="drawer"] .dcu-menu{display:flex;flex-direction:column;gap:2px;position:static;min-width:0;padding:0;border:0;box-shadow:none;background:transparent}
-html[data-dcu-nav="drawer"] .dcu-menu button{position:relative;gap:12px;padding:9px 12px;border-radius:10px;font-size:14.5px;font-weight:500;color:var(--text);transition:background .15s,color .15s}
-html[data-dcu-nav="drawer"] .dcu-menu button i{width:19px;font-size:15px;color:var(--muted)}
-html[data-dcu-nav="drawer"] .dcu-menu button:hover{background:var(--bg)}
-html[data-dcu-nav="drawer"] .dcu-menu button.on{background:var(--primary-light);color:var(--primary);font-weight:600}
-html[data-dcu-nav="drawer"] .dcu-menu button.on i{color:var(--primary)}
-html[data-dcu-nav="drawer"] .dcu-menu button.on::before{content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:4px;border-radius:0 4px 4px 0;background:var(--primary)}
-html[data-dcu-nav="drawer"] .dcu-menu button.danger,html[data-dcu-nav="drawer"] .dcu-menu button.danger i{color:var(--danger)}
-html[data-dcu-nav="drawer"] .dcu-drawer-foot{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:10px 10px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border)}
-.dcu-drawer-foot .df{display:flex;align-items:center;gap:8px;min-width:0;padding:9px 10px;border:0;border-radius:10px;background:none;color:var(--text);font-family:inherit;font-size:13px;font-weight:500;text-align:left;text-decoration:none;cursor:pointer}
-.dcu-drawer-foot .df:hover{background:var(--bg)}
-.dcu-drawer-foot .df i{width:16px;text-align:center;color:var(--muted);flex:none}
-.dcu-drawer-foot .df span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dcu-drawer-foot .df-wide{grid-column:1/-1}
-.dcu-drawer-foot .df-logout,.dcu-drawer-foot .df-logout i{color:var(--danger)}
-.dcu-drawer-foot .df-logout{display:none}
-body.is-authed .dcu-drawer-foot .df-logout,html.rgce-hint-authed .dcu-drawer-foot .df-logout{display:flex}
-body.is-authed .dcu-drawer-foot .df-login,html.rgce-hint-authed .dcu-drawer-foot .df-login{display:none}
-.dcu-drawer-foot .df:focus-visible,.dcu-drawer-close:focus-visible,.dcu-menu button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
-html[data-dcu-nav="drawer"] .dcu-nav-scrim{display:block;position:fixed;inset:0;z-index:1090;background:rgba(10,16,24,.5);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}
-html[data-dcu-nav="drawer"] .dcu-nav-scrim.show{opacity:1;visibility:visible;transition-delay:0s}
+@media(max-width:1439px){
+.hdr2{position:relative;top:0}
+.hdr2-top{flex-wrap:wrap}
+.hdr2 .dcu-menu-btn{display:inline-flex}
+.dcu-nav{display:none;order:9;flex:1 0 100%;flex-direction:column;gap:6px;margin:0;padding:8px 0 10px;border-top:1px solid var(--border);max-height:68vh;overflow:auto}
+.dcu-nav.open{display:flex}
+.dcu-nav-btn{width:100%;justify-content:space-between;font-weight:600;color:var(--text)}
+.dcu-nav-btn::after{display:none}
+.dcu-menu{display:block;position:static;box-shadow:none;border:0;padding:0 0 4px 8px;min-width:0}
+.dcu-nav-item:last-child>.dcu-menu{right:auto}
+}
 html[data-dcu-view="customers"] .official-header,
 html[data-dcu-view="customers"] .sidebar,
 html[data-dcu-view="customers"] .dcu-cta{display:none}
@@ -10330,7 +10587,7 @@ html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note-row{padding
   var MON={en:['January','February','March','April','May','June','July','August','September','October','November','December'],
            bn:['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর']};
   var T={
-    en:{notices:'Notices',welcome:'Welcome to Roza Gift Corner & Electric',custNav:'Customers',waNav:'WhatsApp',noticeNav:'Notices',shopNav:'Online Shop',shopTop:'Online Shop',servNav:'Services',payNav:'Payment',payChip:'Payment Portal',payT:'Pay by bKash, Nagad, Rocket, Upay or Bank',payP:'See our payment numbers, pay, then submit your TrxID. We verify and approve it.',payBtn:'Open Payment Portal',payQ1:'Payment methods',payQ2:'Submit TrxID',payQ3:'Verify my payment',svcH1:'Service',svcH2:'Details',svcH3:'Action',shopChip:'New \u00b7 Online Shop',shopT:'Shop Online with Roza',shopP:'Browse gifts, electrical items and more right from your phone. Your records here stay saved, so you can come back any time.',shopBtn:'Visit Our Shop',annT:'Our online shop is now open',annGo:'Visit',custBtn:'Customer register',
+    en:{notices:'Notices',welcome:'Welcome to Roza Gift Corner & Electric',menu:'Menu',custNav:'Customers',waNav:'WhatsApp',noticeNav:'Notices',shopNav:'Online Shop',shopTop:'Online Shop',servNav:'Services',payNav:'Payment',payChip:'Payment Portal',payT:'Pay by bKash, Nagad, Rocket, Upay or Bank',payP:'See our payment numbers, pay, then submit your TrxID. We verify and approve it.',payBtn:'Open Payment Portal',payQ1:'Payment methods',payQ2:'Submit TrxID',payQ3:'Verify my payment',svcH1:'Service',svcH2:'Details',svcH3:'Action',shopChip:'New \u00b7 Online Shop',shopT:'Shop Online with Roza',shopP:'Browse gifts, electrical items and more right from your phone. Your records here stay saved, so you can come back any time.',shopBtn:'Visit Our Shop',annT:'Our online shop is now open',annGo:'Visit',custBtn:'Customer register',
         tAll:'All',tDue:'Due',tPartial:'Partial paid',tPaid:'Paid',tHidden:'Hidden due',
         ctaT:'Everything for the shop, in one place',ctaP:'Add customers, create invoices and keep backups from this page. The customer register has its own page.',
         addC:'Add customer',newInv:'Create invoice',backup:'Backup / Restore',allInv:'All invoices',dark:'Dark',sysTools:'System tools',
@@ -10341,7 +10598,7 @@ html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note-row{padding
         hide:'Hide',show:'Show',edit:'Edit',del:'Delete',stPub:'Published',stHid:'Hidden',saved:'Notice saved and published.',needTitle:'Enter a notice title.',
         saveFail:'Could not save to the cloud. It is kept on this device only.',admLogin:'Log in first to publish notices.',confirmDel:'Delete this notice?',admNone:'No notices yet.',
         pNotice:'NOTICE',pDate:'Date',pSign:'Authorized Signature',pPage:'Page',pvTitle:'Latest notices',pvAll:'All notices',dueTitle:'Check your due balance',dueHelp:'Enter the mobile number you gave to the shop.',dueBtn:'Check',duePh:'01XXXXXXXXX',dueBad:'Enter a valid mobile number (01XXXXXXXXX).',dueNone:'No due record found for this number. Please contact the shop.',dueClear:'No due. Thank you!',dueAmt:'Current due',dueName:'Name',dueAddr:'Address',dueUpd:'Updated',dueWait:'Too many tries. Please wait a minute.',dueErr:'Could not check right now. Please try again later.',dueCall:'Shop phone',fabAdd:'New customer',fabInv:'New invoice',fabPay:'Receive payment',payTitle:'Receive payment: choose a customer',paySearch:'Search by name or phone',payNone:'No customers found.',dueAdmH:'Public due lookup',dueAdmNote:'Fully automatic: every change to a customer (due, payment, source, address) is published within seconds while a staff device is open. Customers can check their due by phone number on the home page. They see the customer\'s full name, address and the due amount. Anyone who knows a phone number can look it up.',dueAuto:'Auto-update while I am logged in (this device)',duePub:'Publish / update now',dueRem:'Remove all public due data',dueDone:'Done. Published records:',dueRemoved:'All public due records removed.',dueRules:'Firestore rules to add (once)',dueRulesFail:'Permission denied. Add the Firestore rules shown below, then try again.',dueNoData:'No customer data is loaded yet.',pubNoRule:'Saved. The public copy needs the Firestore rules shown in the due section below.'},
-    bn:{notices:'নোটিশ',welcome:'রোজা গিফট কর্নার অ্যান্ড ইলেকট্রিকে স্বাগতম',custNav:'কাস্টমার',waNav:'হোয়াটসঅ্যাপ',noticeNav:'নোটিশ',shopNav:'অনলাইন শপ',shopTop:'অনলাইন শপ',servNav:'সেবা',payNav:'পেমেন্ট',payChip:'পেমেন্ট পোর্টাল',payT:'বিকাশ, নগদ, রকেট, উপায় বা ব্যাংকে পেমেন্ট করুন',payP:'আমাদের পেমেন্ট নম্বর দেখুন, টাকা পাঠান, তারপর TrxID জমা দিন। আমরা যাচাই করে অ্যাপ্রুভ করব।',payBtn:'পেমেন্ট পোর্টাল খুলুন',payQ1:'পেমেন্ট মেথড',payQ2:'TrxID জমা দিন',payQ3:'পেমেন্ট যাচাই দেখুন',svcH1:'সেবা',svcH2:'বিস্তারিত',svcH3:'অ্যাকশন',shopChip:'নতুন · অনলাইন শপ',shopT:'ঘরে বসেই কিনুন, রোজা গিফট কর্নারে',shopP:'গিফট, ইলেকট্রিক ও আরও অনেক পণ্য এখন মোবাইলেই দেখুন। এখানকার রেকর্ড সংরক্ষিত থাকবে, যেকোনো সময় ফিরে আসতে পারবেন।',shopBtn:'শপ দেখুন',annT:'আমাদের অনলাইন শপ এখন চালু',annGo:'দেখুন',custBtn:'কাস্টমার রেজিস্টার',
+    bn:{notices:'নোটিশ',welcome:'রোজা গিফট কর্নার অ্যান্ড ইলেকট্রিকে স্বাগতম',menu:'মেনু',custNav:'কাস্টমার',waNav:'হোয়াটসঅ্যাপ',noticeNav:'নোটিশ',shopNav:'অনলাইন শপ',shopTop:'অনলাইন শপ',servNav:'সেবা',payNav:'পেমেন্ট',payChip:'পেমেন্ট পোর্টাল',payT:'বিকাশ, নগদ, রকেট, উপায় বা ব্যাংকে পেমেন্ট করুন',payP:'আমাদের পেমেন্ট নম্বর দেখুন, টাকা পাঠান, তারপর TrxID জমা দিন। আমরা যাচাই করে অ্যাপ্রুভ করব।',payBtn:'পেমেন্ট পোর্টাল খুলুন',payQ1:'পেমেন্ট মেথড',payQ2:'TrxID জমা দিন',payQ3:'পেমেন্ট যাচাই দেখুন',svcH1:'সেবা',svcH2:'বিস্তারিত',svcH3:'অ্যাকশন',shopChip:'নতুন · অনলাইন শপ',shopT:'ঘরে বসেই কিনুন, রোজা গিফট কর্নারে',shopP:'গিফট, ইলেকট্রিক ও আরও অনেক পণ্য এখন মোবাইলেই দেখুন। এখানকার রেকর্ড সংরক্ষিত থাকবে, যেকোনো সময় ফিরে আসতে পারবেন।',shopBtn:'শপ দেখুন',annT:'আমাদের অনলাইন শপ এখন চালু',annGo:'দেখুন',custBtn:'কাস্টমার রেজিস্টার',
         tAll:'সব',tDue:'বাকি',tPartial:'আংশিক পরিশোধ',tPaid:'পরিশোধিত',tHidden:'গোপন বাকি',
         ctaT:'দোকানের সব হিসাব, এক জায়গায়',ctaP:'এই পেজ থেকে কাস্টমার যোগ, ইনভয়েস তৈরি ও ব্যাকআপ করুন। কাস্টমার রেজিস্টারের আলাদা পেজ আছে।',
         addC:'কাস্টমার যোগ',newInv:'ইনভয়েস তৈরি',backup:'ব্যাকআপ / রিস্টোর',allInv:'সব ইনভয়েস',dark:'ডার্ক',sysTools:'সিস্টেম টুলস',
@@ -10379,56 +10636,21 @@ html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note-row{padding
 
   /* ================= header menu: every item presses the real button ================= */
   function closeMenus(){ $$('.dcu-nav-item.open').forEach(function(i){i.classList.remove('open');}); }
-  /* sidebar (drawer) mode: small screens and Android. Wide non-Android screens keep the top tabs. */
-  var navMQ=window.matchMedia?matchMedia('(max-width:1439px)'):null, isAndroid=/Android/i.test(navigator.userAgent||'');
-  /* highlight the page the person is on inside the sidebar */
-  function markActive(){
-    var v=D.documentElement.getAttribute('data-dcu-view')||'';
-    var btns=$$('#dcuNav .dcu-menu button'), exclusive=btns.some(function(b){ return v && b.getAttribute('data-nav-view')===v; });
-    btns.forEach(function(b){
-      var sv=b.getAttribute('data-nav-view'), on=sv ? (sv===v) : (!exclusive && !!b._src && b._src.classList.contains('active'));
-      b.classList.toggle('on',on);
-    });
-  }
-  function navOpen(on){
-    var n=$('#dcuNav'), sc=$('#dcuNavScrim'), b=$('#dcuMenuBtn'); if(!n) return;
-    if(on) markActive();
-    n.classList.toggle('open',!!on); if(sc) sc.classList.toggle('show',!!on);
-    D.documentElement.classList.toggle('dcu-nav-lock',!!on);
-    if(b) b.setAttribute('aria-expanded',on?'true':'false');
-  }
-  function applyNavMode(){
-    var drawer=isAndroid||!!(navMQ&&navMQ.matches);
-    D.documentElement.setAttribute('data-dcu-nav',drawer?'drawer':'bar');
-    if(!drawer) navOpen(false);
-  }
-  applyNavMode();
+  function syncMenuBtn(){ var b=$('#dcuMenuBtn'),n=$('#dcuNav'); if(b&&n) b.setAttribute('aria-expanded',n.classList.contains('open')?'true':'false'); }
   function buildNav(){
     var nav=$('#dcuNav'); if(!nav) return;
     var open=nav.classList.contains('open'); nav.innerHTML='';
-    var bn=lang()==='bn';
-    (function(){
-      var hd=D.createElement('div'); hd.className='dcu-drawer-head';
-      var lg=D.createElement('img'); lg.className='dcu-drawer-logo'; lg.alt=''; lg.src=window.RZ_ICON||''; lg.onerror=function(){ lg.style.display='none'; };
-      var ht=D.createElement('div'); ht.className='dcu-drawer-title'; ht.textContent='Roza Gift Corner & Electric';
-      var hs=D.createElement('small'); hs.textContent='RGCE SparkDesk'; ht.appendChild(hs);
-      var hc=D.createElement('button'); hc.type='button'; hc.className='dcu-drawer-close'; hc.setAttribute('aria-label','Close sidebar');
-      hc.innerHTML='<i class="fas fa-xmark" aria-hidden="true"></i>';
-      hc.addEventListener('click',function(){ navOpen(false); });
-      hd.appendChild(lg); hd.appendChild(ht); hd.appendChild(hc); nav.appendChild(hd);
-    })();
-    var sc=D.createElement('div'); sc.className='dcu-drawer-scroll'; nav.appendChild(sc);
     (function(){
       var item=D.createElement('div'); item.className='dcu-nav-item dcu-svc';
       var b=D.createElement('button'); b.type='button'; b.className='dcu-nav-btn'; b.setAttribute('aria-haspopup','true'); b.setAttribute('data-dcu','servNav'); b.textContent=tt('servNav');
       var menu=D.createElement('div'); menu.className='dcu-menu';
-      [['custNav','fa-users',function(){ go('customers'); },'customers'],['waNav','fa-brands fa-whatsapp',function(){ go('whatsapp'); },'whatsapp'],['noticeNav','fa-bell',function(){ openBoard(); }],['payNav','fa-wallet',function(){ if(window.__rzPayOpen) window.__rzPayOpen(); }]].forEach(function(r){
-        var mb=D.createElement('button'); mb.type='button'; if(r[3]) mb.setAttribute('data-nav-view',r[3]); mb.innerHTML='<i class="fas '+r[1]+'" aria-hidden="true"></i><span data-dcu="'+r[0]+'"></span>'; $('span',mb).textContent=tt(r[0]);
-        mb.addEventListener('click',function(){ closeMenus(); navOpen(false); r[2](); });
+      [['custNav','fa-users',function(){ go('customers'); }],['waNav','fa-brands fa-whatsapp',function(){ go('whatsapp'); }],['noticeNav','fa-bell',function(){ openBoard(); }],['payNav','fa-wallet',function(){ if(window.__rzPayOpen) window.__rzPayOpen(); }]].forEach(function(r){
+        var mb=D.createElement('button'); mb.type='button'; mb.innerHTML='<i class="fas '+r[1]+'" aria-hidden="true"></i><span data-dcu="'+r[0]+'"></span>'; $('span',mb).textContent=tt(r[0]);
+        mb.addEventListener('click',function(){ closeMenus(); nav.classList.remove('open'); syncMenuBtn(); r[2](); });
         menu.appendChild(mb);
       });
       b.addEventListener('click',function(e){ e.stopPropagation(); var was=item.classList.contains('open'); closeMenus(); if(!was) item.classList.add('open'); });
-      item.appendChild(b); item.appendChild(menu); sc.appendChild(item);
+      item.appendChild(b); item.appendChild(menu); nav.appendChild(item);
     })();
     $$('.sidebar-group').forEach(function(g){
       var tEl=$('.sidebar-section-title',g), dash=$('.sidebar-item[data-action="dashboard"] .sidebar-label');
@@ -10438,26 +10660,15 @@ html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note-row{padding
       var menu=D.createElement('div'); menu.className='dcu-menu';
       $$('.sidebar-item',g).forEach(function(src){
         var lab=$('.sidebar-label',src), ic=$('i',src);
-        var mb=D.createElement('button'); mb.type='button'; mb._src=src; if(src.classList.contains('danger')) mb.className='danger';
+        var mb=D.createElement('button'); mb.type='button'; if(src.classList.contains('danger')) mb.className='danger';
         mb.innerHTML=(ic?'<i class="'+esc(ic.className)+'" aria-hidden="true"></i>':'')+'<span></span>';
         $('span',mb).textContent=lab?lab.textContent.trim():'';
-        mb.addEventListener('click',function(){ closeMenus(); navOpen(false); src.click(); });
+        mb.addEventListener('click',function(){ closeMenus(); nav.classList.remove('open'); syncMenuBtn(); src.click(); });
         menu.appendChild(mb);
       });
       b.addEventListener('click',function(e){ e.stopPropagation(); var was=item.classList.contains('open'); closeMenus(); if(!was) item.classList.add('open'); });
-      item.appendChild(b); item.appendChild(menu); sc.appendChild(item);
+      item.appendChild(b); item.appendChild(menu); nav.appendChild(item);
     });
-    (function(){
-      var ft=D.createElement('div'); ft.className='dcu-drawer-foot';
-      function fb(cls,ic,label,fn){ var e=D.createElement('button'); e.type='button'; e.className='df '+cls; e.innerHTML='<i class="fas '+ic+'" aria-hidden="true"></i><span></span>'; $('span',e).textContent=label; e.addEventListener('click',fn); ft.appendChild(e); return e; }
-      function press(sel,close){ return function(){ if(close) navOpen(false); var t=$(sel); if(t) t.click(); }; }
-      fb('','fa-moon',bn?'ডার্ক মোড':'Dark mode',press('#darkModeToggle',false));
-      fb('','fa-language',bn?'English':'বাংলা',press('#dcuLangChip',false));
-      var shop=$('#rzTopShop'); if(shop){ var sa=D.createElement('a'); sa.className='df df-wide'; sa.href=shop.href; sa.innerHTML='<i class="fas fa-store" aria-hidden="true"></i><span></span>'; $('span',sa).textContent=tt('shopTop'); ft.appendChild(sa); }
-      fb('df-wide df-login','fa-right-to-bracket',bn?'লগইন':'Login',press('#headerLoginBtn',true));
-      fb('df-wide df-logout','fa-right-from-bracket',bn?'লগআউট':'Logout',press('#logoutBtn',true));
-      nav.appendChild(ft);
-    })();
     if(open) nav.classList.add('open');
   }
 
@@ -10879,10 +11090,8 @@ html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note-row{padding
 
   function init(){
     arrangeHeader(); buildNav(); applyText(); renderTicker(true); startSlides();
-    var mb=$('#dcuMenuBtn'), sc=$('#dcuNavScrim');
-    if(mb) mb.addEventListener('click',function(e){ e.stopPropagation(); var n=$('#dcuNav'); navOpen(!(n&&n.classList.contains('open'))); });
-    if(sc) sc.addEventListener('click',function(){ navOpen(false); });
-    if(navMQ){ if(navMQ.addEventListener) navMQ.addEventListener('change',applyNavMode); else if(navMQ.addListener) navMQ.addListener(applyNavMode); }
+    var mb=$('#dcuMenuBtn'), nav=$('#dcuNav');
+    if(mb&&nav) mb.addEventListener('click',function(e){ e.stopPropagation(); nav.classList.toggle('open'); syncMenuBtn(); });
     D.addEventListener('click',function(e){
       var t=e.target; if(!t||!t.closest) return;
       if(!t.closest('.dcu-nav-item')) closeMenus();
@@ -10910,7 +11119,7 @@ html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note-row{padding
       if(t.closest('#dcuFabBtn')){ var m=$('#dcuFabMenu'),b2=$('#dcuFabBtn'); var willOpen=m.hidden; m.hidden=!willOpen; b2.setAttribute('aria-expanded',willOpen?'true':'false'); b2.classList.toggle('open',willOpen); return; }
       closeFab();
     });
-    D.addEventListener('keydown',function(e){ if(e.key==='Escape'){ closeFab(); closeMenus(); navOpen(false); } });
+    D.addEventListener('keydown',function(e){ if(e.key==='Escape'){ closeFab(); closeMenus(); if(nav){nav.classList.remove('open'); syncMenuBtn();} } });
     $$('#dcuStatusTabs .dcu-tab').forEach(function(b){
       b.addEventListener('click',function(){
         var sel=$('#filterStatus'); if(!sel) return;
@@ -11328,29 +11537,46 @@ html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note-row{padding
 .dcu-menu button { transition: background .12s ease; }
 .dcu-menu button:active, .dcu-nav-btn:active { transform: scale(.98); }
 }
-@media screen {
-html:not([data-dcu-nav="drawer"]) .dcu-menu {
+@media screen and (min-width: 1201px) {
+.dcu-menu {
 display: block !important;
 opacity: 0; visibility: hidden; pointer-events: none;
 transform: translateY(-6px) scale(.98); transform-origin: top left;
 transition: opacity .16s ease .06s, transform .2s var(--sm-ease) .06s, visibility 0s linear .22s;
 will-change: opacity, transform;
 }
-html:not([data-dcu-nav="drawer"]) .dcu-nav-item:last-child > .dcu-menu { transform-origin: top right; }
-html:not([data-dcu-nav="drawer"]) .dcu-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
-html:not([data-dcu-nav="drawer"]) .dcu-nav-item.open > .dcu-menu,
-html:not([data-dcu-nav="drawer"]) .dcu-nav-item:has(:focus-visible) > .dcu-menu {
+.dcu-nav-item:last-child > .dcu-menu { transform-origin: top right; }
+.dcu-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -10px; height: 10px; }
+.dcu-nav-item.open > .dcu-menu,
+.dcu-nav-item:has(:focus-visible) > .dcu-menu {
 opacity: 1; visibility: visible; pointer-events: auto; transform: none;
 transition: opacity .16s ease, transform .2s var(--sm-ease), visibility 0s;
 }
-html:not([data-dcu-nav="drawer"]) .dcu-nav-item.shut > .dcu-menu { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transform: translateY(-6px) scale(.98) !important; }
+.dcu-nav-item.shut > .dcu-menu { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transform: translateY(-6px) scale(.98) !important; }
 }
-@media screen and (hover: hover) {
-html:not([data-dcu-nav="drawer"]) .dcu-nav-item:hover > .dcu-menu {
+@media screen and (min-width: 1201px) and (hover: hover) {
+.dcu-nav-item:hover > .dcu-menu {
 opacity: 1; visibility: visible; pointer-events: auto; transform: none;
 transition: opacity .16s ease, transform .2s var(--sm-ease), visibility 0s;
 }
-html:not([data-dcu-nav="drawer"]) .dcu-nav-item:hover > .dcu-nav-btn::after { transform: rotate(225deg) translateY(-2px); }
+.dcu-nav-item:hover > .dcu-nav-btn::after { transform: rotate(225deg) translateY(-2px); }
+}
+@media screen and (max-width: 1200px) {
+.dcu-nav {
+display: flex !important;
+overflow: hidden; max-height: 0; opacity: 0; visibility: hidden; pointer-events: none;
+padding-top: 0; padding-bottom: 0; border-top-width: 0; margin-top: -10px;
+transition: max-height .34s var(--sm-ease), opacity .2s ease, padding .34s var(--sm-ease),
+border-width .34s var(--sm-ease), margin .34s var(--sm-ease), visibility 0s linear .34s;
+}
+.dcu-nav.open {
+max-height: var(--nav-h, 68vh); opacity: 1; visibility: visible; pointer-events: auto;
+padding-top: 8px; padding-bottom: 10px; border-top-width: 1px; margin-top: 0;
+transition-delay: 0s;
+}
+.dcu-nav.open.nav-scroll { overflow-y: auto; }
+.dcu-menu-btn i { transition: transform .25s var(--sm-ease); }
+.dcu-menu-btn[aria-expanded="true"] i { transform: rotate(90deg); }
 }
 @media screen {
 .hdr-topbar { overflow: hidden; max-height: var(--tb-h, 400px); opacity: 1;
@@ -11397,7 +11623,7 @@ transform: translateY(6px); opacity: .0; transition: transform .18s var(--sm-eas
 @media (max-width: 600px) { #modalOverlay.modal-overlay { padding: 8px; } }
 }
 @media (prefers-reduced-motion: reduce) {
-.dcu-menu, .dcu-nav, .dcu-nav-scrim, .hdr-topbar, .dcu-fab-menu, #modalOverlay, #modalOverlay .modal-box, .dcu-nav-btn::after { transition-duration: .01s !important; transition-delay: 0s !important; animation: none !important; }
+.dcu-menu, .dcu-nav, .hdr-topbar, .dcu-fab-menu, #modalOverlay, #modalOverlay .modal-box, .dcu-nav-btn::after, .dcu-menu-btn i { transition-duration: .01s !important; transition-delay: 0s !important; animation: none !important; }
 }
 </style>
 <script id="rgce-smooth-ui-js">
@@ -11405,19 +11631,31 @@ transform: translateY(6px); opacity: .0; transition: transform .18s var(--sm-eas
   var D = document;
   function $(s) { return D.querySelector(s); }
 
+  /* measure real content height so the open/close animation has no dead time */
+  function measureNav() {
+    var n = $('#dcuNav'); if (!n) return;
+    var h = n.scrollHeight + 20, lim = Math.round(window.innerHeight * 0.68);
+    n.style.setProperty('--nav-h', Math.min(h, lim) + 'px');
+    var sc = h > lim; if (n.classList.contains('nav-scroll') !== sc) n.classList.toggle('nav-scroll', sc);
+  }
   function measureBar() {
     var b = $('#langRow'); if (!b) return;
     b.style.setProperty('--tb-h', (b.scrollHeight + 18) + 'px');
   }
 
   function init() {
-    var bar = $('#langRow');
+    var nav = $('#dcuNav'), btn = $('#dcuMenuBtn'), bar = $('#langRow');
 
+    if (nav) {
+      new MutationObserver(measureNav).observe(nav, { childList: true, subtree: true });
+      measureNav();
+    }
+    if (btn) btn.addEventListener('click', measureNav, true);          // measure BEFORE the menu opens
     if (bar) {
       new MutationObserver(measureBar).observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
       measureBar();
     }
-    window.addEventListener('resize', measureBar);
+    window.addEventListener('resize', function () { measureNav(); measureBar(); });
 
     /* picking an item closes its dropdown at once (even while the mouse is still over it) */
     D.addEventListener('click', function (e) {
@@ -11443,6 +11681,7 @@ transform: translateY(6px); opacity: .0; transition: transform .18s var(--sm-eas
     D.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       D.querySelectorAll('.dcu-nav-item.open').forEach(function (i) { i.classList.remove('open'); });
+      if (nav && nav.classList.contains('open') && btn) btn.click();
     });
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
