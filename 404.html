@@ -723,6 +723,15 @@ border: 1px solid #30363d; border-radius: 3px; letter-spacing: 0.4px; font-weigh
 .note-line.marked { background: rgba(224,82,99,.16); }
 .note-line input { width:16px; height:16px; margin-top:2px; flex:0 0 auto; cursor:pointer; accent-color:#e05263; }
 .note-line span { flex:1; min-width:0; word-break:break-word; }
+.cap-panel { white-space:normal; }
+.cap-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+.cap-cells { display:flex; gap:8px; margin-bottom:6px; max-width:290px; }
+.cap-cells input { flex:1 1 0; width:100%; min-width:0; height:48px; padding:0; text-align:center; text-transform:uppercase; font:700 22px/1 monospace; border:2px solid var(--border-strong); border-radius:8px; background:var(--input-bg); color:var(--text); outline:none; }
+.cap-cells input:focus { border-color:var(--input-focus); box-shadow:0 0 0 3px rgba(9,105,218,.18); }
+.cap-cells.bad input { border-color:var(--danger); }
+.cap-cells.bad { animation:capShake .3s; }
+@keyframes capShake { 25% { transform:translateX(-6px); } 75% { transform:translateX(6px); } }
+.cap-msg { min-height:18px; margin-bottom:8px; font-size:12px; font-weight:600; color:var(--danger); }
 .note-bar { display:none; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; font-size:12px; }
 .note-bar.on { display:flex; }
 .cap-box { display:inline-block; padding:6px 14px; border-radius:6px; background:repeating-linear-gradient(135deg, rgba(127,127,127,.22) 0 3px, transparent 3px 7px); border:1px solid rgba(127,127,127,.5); font:700 22px/1.2 monospace; letter-spacing:5px; user-select:none; -webkit-user-select:none; }
@@ -5359,10 +5368,10 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
             <span class="note-count" id="noteCount">0 marked</span>
             <button class="btn btn-sm btn-danger" id="noteDelMarkedBtn" disabled>Delete Marked</button>
             <button class="btn btn-sm btn-outline" id="noteUnmarkBtn" disabled>Unmark</button>
+            <button class="btn btn-sm btn-danger" id="clearNoteBtn">Clear Note</button>
           </div>
           <div class="note-area">${c.note || '—'}</div>
           <button class="btn btn-sm btn-outline" id="noteManageBtn"><i class="fas fa-pen"></i> Edit Notes</button>
-          <button class="btn btn-sm btn-danger" id="clearNoteBtn">Clear Note</button>
         </div>
       `;
       const footer = `
@@ -5397,6 +5406,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         document.getElementById('noteCount').textContent = marked.size + ' marked';
         document.getElementById('noteDelMarkedBtn').disabled = marked.size === 0;
         document.getElementById('noteUnmarkBtn').disabled = marked.size === 0;
+        document.getElementById('clearNoteBtn').disabled = !String(c.note || '').trim();
         const all = document.getElementById('noteMarkAll');
         all.checked = real.length > 0 && real.every(p => marked.has(p[1]));
         all.disabled = real.length === 0;
@@ -5421,61 +5431,95 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
         return code;
       }
-      function showDeleteCaptcha() {
+      function showCaptcha(question, okLabel, onOk) {
         let code = makeCaptcha();
-        const n = marked.size;
-        noteAreaEl.innerHTML = `
-          <div style="margin-bottom:8px;">Delete <b>${n}</b> marked note line${n > 1 ? 's' : ''}? Type the code to confirm.</div>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-            <span class="cap-box" id="capCode"></span>
-            <button type="button" class="btn btn-sm btn-outline" id="capRefresh" title="New code"><i class="fas fa-sync-alt"></i></button>
-            <input type="text" id="capInput" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="Enter code" style="width:120px;text-transform:uppercase;">
+        document.getElementById('noteBar').classList.remove('on');
+        noteAreaEl.innerHTML = `<div class="cap-panel">
+          <div style="margin-bottom:8px;">${question} Type the code to confirm.</div>
+          <div class="cap-row">
+            <span class="cap-box" id="capCode" data-no-bn></span>
+            <button type="button" class="btn btn-sm btn-outline" id="capRefresh" title="New code" aria-label="New code"><i class="fas fa-sync-alt"></i> New code</button>
           </div>
-          <button class="btn btn-sm btn-danger" id="capDelete">Delete</button>
-          <button class="btn btn-sm" id="capCancel">Cancel</button>`;
-        const paint = () => {
+          <div class="cap-cells" id="capCells">${[1, 2, 3, 4, 5].map(n => `<input type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="Code character ${n}">`).join('')}</div>
+          <div class="cap-msg" id="capMsg" role="alert"></div>
+          <div class="cap-row" style="margin-bottom:0;">
+            <button type="button" class="btn btn-sm btn-danger" id="capOk" disabled>${okLabel}</button>
+            <button type="button" class="btn btn-sm" id="capCancel">Cancel</button>
+          </div>
+        </div>`;
+        const row = document.getElementById('capCells');
+        const cells = Array.from(row.querySelectorAll('input'));
+        const okBtn = document.getElementById('capOk');
+        const msg = document.getElementById('capMsg');
+        const typed = () => cells.map(x => x.value).join('');
+        const sync = () => { okBtn.disabled = typed().length !== code.length; };
+        const go = i => { const x = cells[Math.max(0, Math.min(cells.length - 1, i))]; x.focus(); x.select(); };
+        const setCell = (x, v) => { x.value = v; x.dataset.v = v; };
+        const reset = () => {
           document.getElementById('capCode').innerHTML = code.split('').map(ch =>
             `<i style="transform:rotate(${Math.round(Math.random() * 30 - 15)}deg) translateY(${Math.round(Math.random() * 6 - 3)}px)">${ch}</i>`).join('');
-          document.getElementById('capInput').value = '';
+          cells.forEach(x => setCell(x, ''));
+          sync(); go(0);
         };
-        paint();
-        document.getElementById('capRefresh').addEventListener('click', () => { code = makeCaptcha(); paint(); });
-        document.getElementById('capCancel').addEventListener('click', () => renderNoteLines());
-        const run = () => {
-          if (document.getElementById('capInput').value.trim().toUpperCase() !== code) {
-            showToast('Wrong code. Try the new one.', 'error');
-            code = makeCaptcha(); paint(); return;
+        const submit = () => {
+          if (typed().length !== code.length) {
+            msg.textContent = 'Enter all 5 characters.';
+            go(cells.findIndex(x => !x.value));
+            return;
           }
-          rgceGate(() => {
-            c.note = String(c.note || '').split('\n').filter((t, i) => !marked.has(i)).join('\n').replace(/^\n+|\n+$/g, '');
-            marked.clear();
-            saveData();
-            renderNoteLines();
-            showToast(n + ' note line' + (n > 1 ? 's' : '') + ' deleted.', 'success');
-          });
+          if (typed() !== code) {
+            code = makeCaptcha(); reset();
+            msg.textContent = 'Wrong code. Type the new code.';
+            row.classList.remove('bad'); void row.offsetWidth; row.classList.add('bad');
+            return;
+          }
+          onOk();
         };
-        document.getElementById('capDelete').addEventListener('click', run);
-        document.getElementById('capInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') run(); });
-        document.getElementById('capInput').focus();
+        cells.forEach((cell, i) => {
+          cell.addEventListener('focus', () => cell.select());
+          cell.addEventListener('input', () => {
+            let v = cell.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const old = cell.dataset.v || '';
+            if (old && v.length === 2 && v.includes(old)) v = v.replace(old, '');   /* typed over a filled box */
+            msg.textContent = ''; row.classList.remove('bad');
+            if (!v) { setCell(cell, ''); sync(); return; }
+            let k = i;                                                            /* one key, or a pasted code */
+            for (const ch of v) { if (k >= cells.length) break; setCell(cells[k++], ch); }
+            sync(); go(k);
+          });
+          cell.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) submit(); }
+            else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); renderNoteLines(); }
+            else if (e.key === 'Backspace' && !cell.value && i > 0) { e.preventDefault(); setCell(cells[i - 1], ''); sync(); go(i - 1); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); go(i - 1); }
+            else if (e.key === 'ArrowRight') { e.preventDefault(); go(i + 1); }
+          });
+        });
+        document.getElementById('capRefresh').addEventListener('click', () => { code = makeCaptcha(); msg.textContent = ''; reset(); });
+        document.getElementById('capCancel').addEventListener('click', () => renderNoteLines());
+        okBtn.addEventListener('click', submit);
+        reset();
       }
-      document.getElementById('noteDelMarkedBtn').addEventListener('click', () => { if (marked.size) showDeleteCaptcha(); });
+      document.getElementById('noteDelMarkedBtn').addEventListener('click', () => {
+        const n = marked.size;
+        if (!n) return;
+        showCaptcha(`Delete <b>${n}</b> marked note line${n > 1 ? 's' : ''}?`, 'Delete', () => rgceGate(() => {
+          c.note = String(c.note || '').split('\n').filter((t, i) => !marked.has(i)).join('\n').replace(/^\n+|\n+$/g, '');
+          marked.clear();
+          saveData();
+          renderNoteLines();
+          showToast(n + ' note line' + (n > 1 ? 's' : '') + ' deleted.', 'success');
+        }));
+      });
       renderNoteLines();
 
       document.getElementById('clearNoteBtn').addEventListener('click', () => {
-        const noteArea = document.querySelector('.note-area');
-        noteArea.innerHTML = `
-          <div style="margin-bottom:10px;">Are you sure you want to clear this note?</div>
-          <button class="btn btn-sm btn-danger" id="confirmClearNote">Yes</button>
-          <button class="btn btn-sm" id="cancelClearNote">No</button>
-        `;
-        document.getElementById('confirmClearNote').addEventListener('click', () => {
+        showCaptcha('Clear the <b>whole note</b>?', 'Clear Note', () => {
           c.note = '';
           saveData();
-          marked.clear(); renderNoteLines();
-          showToast('Note cleared.', 'success');
-        });
-        document.getElementById('cancelClearNote').addEventListener('click', () => {
+          marked.clear();
           renderNoteLines();
+          showToast('Note cleared.', 'success');
         });
       });
     }
@@ -8852,6 +8896,8 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
 
         var modalOverlay = document.getElementById('modalOverlay');
         if (modalOverlay && modalOverlay.classList.contains('open')) {
+          /* Customer Preview: Enter must never press History / Pay on its own (the captcha handles its own Enter) */
+          if (document.getElementById('pvHistoryBtn')) return;
           e.preventDefault();
           var btn = document.querySelector('#modalFooter .btn-primary')
                  || document.querySelector('#modalFooter .btn-success')
