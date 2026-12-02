@@ -879,6 +879,12 @@ animation: cloudSpin 1.6s linear infinite;
 100% { transform: translateY(0); opacity: 1; }
 }
 .invoice-form-panel { display: none; }
+/* number boxes everywhere: no up/down arrows (they got in the way of scrolling); only the invoice % discount box keeps them */
+input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input#invDiscountValue[data-pct="1"] { -moz-appearance: number-input; appearance: auto; }
+input#invDiscountValue[data-pct="1"]::-webkit-inner-spin-button { -webkit-appearance: inner-spin-button; }
 .invoice-form-panel.visible { display: block; }
 .invoice-header-grid {
 display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
@@ -6152,6 +6158,8 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     }
 
     function updateInvoiceTotals() {
+      const dtEl = document.getElementById('invDiscountType'), dvEl = document.getElementById('invDiscountValue');
+      if (dtEl && dvEl) { const pct = dtEl.value === 'percent'; if (pct) { dvEl.setAttribute('data-pct', '1'); dvEl.max = 100; } else { dvEl.removeAttribute('data-pct'); dvEl.removeAttribute('max'); } }
       const t = getInvoiceTotals();
       const spH = document.getElementById('invSpHint'); if (spH) spH.textContent = t.spCapped ? '(' + t.spCapped + ')' : '';
       document.getElementById('invItemTotal').textContent = fmtDec(t.itemTotal);
@@ -6169,6 +6177,12 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         else statusSel.value = 'Unpaid';
       }
     }
+
+    /* scrolling over a focused number box must scroll the page, not change the value */
+    document.addEventListener('wheel', (e) => {
+      const t = e.target;
+      if (t && t.type === 'number' && document.activeElement === t) t.blur();
+    }, { capture: true, passive: true });
 
     window.addEventListener('inv-rules', () => { if (document.getElementById('invItemTotal')) { try { updateInvoiceTotals(); } catch (e) {} } });
 
