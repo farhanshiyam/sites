@@ -122,6 +122,65 @@
     setInterval(function () { if (!document.hidden && !live) pull(); }, 60000);
   })();
   </script>
+  <script>
+  /* Main-app site control. Chosen in the admin app (Site controls tab -> Main app control), saved in the public doc
+     site_public/main-app: on (maintenance notice), msgEn / msgBn, hide (space separated: due pay shop chat poll).
+     Only the public home sections are affected. Staff actions and every staff page keep working. */
+  (function () {
+    var K = 'rgce_mc', root = document.documentElement, cfg = { on: false, en: '', bn: '', hide: '' };
+    var css = document.createElement('style');
+    css.textContent = 'html[data-mc-hide~="due"] #rhDx,html[data-mc-hide~="pay"] #rhPay,html[data-mc-hide~="shop"] #rhShop,html[data-mc-hide~="shop"] #rzTopShop,html[data-mc-hide~="chat"] #rhChat,html[data-mc-hide~="poll"] #rhPoll,html[data-mc-hide~="poll"] #rzpHeroGo{display:none!important}'
+      + '#mcBanner{margin:14px auto 0;max-width:1100px;padding:14px 18px;border:2px solid #d4a72c;border-radius:14px;background:var(--panel,#fff);color:var(--text,#142234);font-size:15px;line-height:1.5;font-weight:600}'
+      + 'body.dark-mode #mcBanner{border-color:#e6c25a}';
+    (document.head || root).appendChild(css);
+    function bn() { try { return localStorage.getItem('rgce_lang') === 'bn'; } catch (e) { return root.lang === 'bn'; } }
+    function paint() {
+      var hide = cfg.hide || '';
+      if (cfg.on) hide = 'due pay shop chat poll';
+      if (hide) root.setAttribute('data-mc-hide', hide); else root.removeAttribute('data-mc-hide');
+      var hub = document.getElementById('rgceHub'); if (!hub) return;
+      var b = document.getElementById('mcBanner');
+      if (!cfg.on) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('div'); b.id = 'mcBanner'; b.setAttribute('role', 'status'); b.setAttribute('data-no-bn', ''); hub.insertBefore(b, hub.firstChild); }
+      var m = bn() ? (cfg.bn || cfg.en) : (cfg.en || cfg.bn);
+      b.textContent = m || (bn() ? 'রক্ষণাবেক্ষণ চলছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।' : 'Under maintenance. Please try again shortly.');
+    }
+    function set(d) {
+      cfg = { on: d.on === true, en: String(d.msgEn || ''), bn: String(d.msgBn || ''), hide: String(d.hide || '').replace(/[^a-z ]/g, '').trim() };
+      try { localStorage.setItem(K, JSON.stringify(cfg)); } catch (e) {}
+      paint();
+    }
+    try { var c = JSON.parse(localStorage.getItem(K) || 'null'); if (c && typeof c === 'object') { cfg = { on: c.on === true, en: c.en || '', bn: c.bn || '', hide: c.hide || '' }; } } catch (e) {}
+    paint();   /* last known setting, so the page never flashes */
+    function fromRest(f) { f = f || {}; return { on: !!(f.on && f.on.booleanValue), msgEn: f.msgEn && f.msgEn.stringValue, msgBn: f.msgBn && f.msgBn.stringValue, hide: f.hide && f.hide.stringValue }; }
+    function pull() {
+      if (!/^https?:$/.test(location.protocol)) return;
+      fetch('https://firestore.googleapis.com/v1/projects/rgce-sparkdesk-2/databases/(default)/documents/site_public/main-app?key=AIzaSyCZOUCY2_19d6g5pnuVmEi1prfc-wBeN9w', { cache: 'no-store' })
+        .then(function (r) { if (r.status === 404) { set({}); return null; } return r.ok ? r.json() : null; })
+        .then(function (d) { if (d && d.fields) set(fromRest(d.fields)); })
+        .catch(function () {});
+    }
+    pull();
+    document.addEventListener('DOMContentLoaded', paint);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
+    window.addEventListener('focus', pull); window.addEventListener('pageshow', pull); window.addEventListener('online', pull);
+    window.addEventListener('storage', function (e) { if (e.key === 'rgce_lang') paint(); });
+    try { new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ['lang'] }); } catch (e) {}
+    var live = false;   /* live update: a change in the admin app shows on every open device within a second or two */
+    function startLive() {
+      if (live || !window.FB || typeof window.FB.onSnapshot !== 'function') return;
+      live = true;
+      try {
+        window.FB.onSnapshot(window.FB.doc(window.FB.db, 'site_public', 'main-app'), function (snap) {
+          if (snap && snap.exists()) set(snap.data() || {});
+          else if (snap && !snap.metadata.fromCache) set({});
+        }, function () { live = false; });
+      } catch (e) { live = false; }
+    }
+    if (window.FB) startLive(); else window.addEventListener('firebase-ready', startLive, { once: true });
+    setInterval(function () { if (!document.hidden && !live) pull(); }, 60000);
+  })();
+  </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23fff' stroke='%230f2d4a' stroke-opacity='.25' stroke-width='2'/%3E%3Ctext x='32' y='38.5' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-weight='800' font-size='18' fill='%230f2d4a'%3ERGCE%3C/text%3E%3C/svg%3E">
   <title>RGCE SparkDesk – Customer Management System</title>
 
