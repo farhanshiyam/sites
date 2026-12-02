@@ -2180,8 +2180,8 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
             <span class="invoice-section-title">Customer Information</span>
             <div class="form-grid" style="margin-top:12px;">
               <div class="form-group autocomplete-wrapper">
-                <label>Customer Name <span class="required">*</span></label>
-                <input type="text" id="invCustomerName" placeholder="Type or select customer..." autocomplete="off">
+                <label>Customer Name <small style="font-weight:400;opacity:.7">(optional, empty = walk-in)</small></label>
+                <input type="text" id="invCustomerName" placeholder="Type or select customer, or leave empty for walk-in" autocomplete="off">
                 <div class="autocomplete-dropdown" id="invCustomerDropdown"></div>
               </div>
               <div class="form-group">
@@ -2205,7 +2205,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
                     <th>Item Description</th>
                     <th class="center" style="width:80px;">Qty</th>
                     <th class="right" style="width:110px;">Unit Price</th>
-                    <th class="right" style="width:100px;">Discount</th>
+                    <th class="right" style="width:100px;" title="Discount per unit">Discount</th>
                     <th class="right" style="width:110px;">Total</th>
                     <th style="width:40px;"></th>
                   </tr>
@@ -6068,8 +6068,9 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     function calcInvoiceItemTotal(it) {
       const qty = Math.max(0, Number(it.qty) || 0);
       const price = Math.max(0, Number(it.price) || 0);
-      const disc = IR().itemDiscOn === false ? 0 : Math.max(0, Number(it.discount) || 0);
-      return Math.max(0, qty * price - disc);
+      /* Item discount works like the unit price: it is taken off each unit, then multiplied by the quantity. */
+      const disc = IR().itemDiscOn === false ? 0 : Math.min(price, Math.max(0, Number(it.discount) || 0));
+      return Math.max(0, qty * (price - disc));
     }
 
     /* Rounding rule: fraction .50 or more rounds the net payable UP by the missing part (+1 taka side);
@@ -6169,7 +6170,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
             rec.lastUsed = t;
             rec.name = nm;
             rec.lastPrice = Number(it.price) || 0;
-            rec.lastDiscount = Number(it.discount) || 0;
+            rec.lastDiscount = it.dpu ? (Number(it.discount) || 0) : ((Number(it.qty) > 0) ? Math.round((Number(it.discount) || 0) / Number(it.qty) * 100) / 100 : 0);
           }
           map.set(key, rec);
         });
@@ -6238,7 +6239,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           </td>
           <td class="center"><input type="number" min="0" step="1" data-field="qty" data-idx="${idx}" value="${qtyVal}" placeholder="0"></td>
           <td class="right"><input type="number" min="0" step="1" data-field="price" data-idx="${idx}" value="${priceVal}" placeholder="0"></td>
-          <td class="right"><input type="number" min="0" step="1" data-field="discount" data-idx="${idx}" value="${discVal}" placeholder="0"></td>
+          <td class="right"><input type="number" min="0" step="any" data-field="discount" data-idx="${idx}" value="${discVal}" placeholder="0" title="Discount per unit"></td>
           <td class="item-total">${formatMoneyOrZero(calcInvoiceItemTotal(it))}</td>
           <td style="text-align:center;">
             <button type="button" class="remove-item" data-remove="${idx}" title="Remove item (Alt+D)">
@@ -6410,7 +6411,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         document.getElementById('invCustomerName').value = invoiceToEdit.customer.name || '';
         document.getElementById('invCustomerPhone').value = invoiceToEdit.customer.phone || '';
         document.getElementById('invCustomerAddress').value = invoiceToEdit.customer.address || '';
-        invoiceWorkingItems = invoiceToEdit.items.map(it => ({ name: it.name || '', qty: it.qty || 0, price: it.price || 0, discount: it.discount || 0 }));
+        invoiceWorkingItems = invoiceToEdit.items.map(it => ({ name: it.name || '', qty: it.qty || 0, price: it.price || 0, discount: it.dpu ? (it.discount || 0) : (it.qty > 0 ? Math.round((Number(it.discount) || 0) / it.qty * 100) / 100 : 0) }));
         document.getElementById('invDiscountType').value = invoiceToEdit.discountType || 'fixed';
         document.getElementById('invDiscountValue').value = invoiceToEdit.discountValue || '';
         document.getElementById('invPaidAmount').value = invoiceToEdit.paid || '';
@@ -6642,13 +6643,13 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
 
     function buildInvoiceObjectFromForm() {
       const name = document.getElementById('invCustomerName').value.trim();
-      if (!name) { showToast('Customer name is required.', 'error'); return null; }
       const validItems = invoiceWorkingItems.filter(it => (it.name || '').trim() !== '' || (Number(it.price) || 0) > 0);
       if (validItems.length === 0) { showToast('Add at least one item.', 'error'); return null; }
       const totals = getInvoiceTotals();
+      if (!name && totals.due > 0 && !confirm('This is a walk-in invoice (no customer name) with a due of ' + formatMoneyOrZero(totals.due) + '.\nNo customer is linked, so this due cannot be tracked later. Continue?')) return null;
       const invNum = document.getElementById('invNumber').value;
       const dateISO = document.getElementById('invDate').value || todayISO();
-      const custName = titleCase(name);
+      const custName = name ? titleCase(name) : 'Walk-in Customer';
       const discountValueNum = IR().spOn === false ? 0 : (Number(document.getElementById('invDiscountValue').value) || 0);
       const paidNum = Number(document.getElementById('invPaidAmount').value) || 0;
       return {
@@ -6665,7 +6666,8 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           name: it.name || '',
           qty: Number(it.qty) || 0,
           price: Number(it.price) || 0,
-          discount: IR().itemDiscOn === false ? 0 : (Number(it.discount) || 0),
+          discount: IR().itemDiscOn === false ? 0 : Math.min(Number(it.price) || 0, Number(it.discount) || 0),
+          dpu: true,
           total: calcInvoiceItemTotal(it)
         })),
         subtotal: totals.subtotal,
@@ -7026,7 +7028,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           <td>${escapeHtml(it.name || '')}</td>
           <td style="text-align:center;">${it.qty}</td>
           <td style="text-align:right;">${formatMoneyOrZero(it.price)}</td>
-          <td style="text-align:right;">${formatMoneyOrZero(it.discount)}</td>
+          <td style="text-align:right;">${fmtDec(it.discount)}</td>
           <td style="text-align:right;font-weight:600;">${formatMoneyOrZero(it.total)}</td>
         </tr>
       `).join('');
@@ -7168,7 +7170,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           { h: 'Discount', w: 13, a: 'right' },
           { h: 'Amount', w: 15, a: 'right', b: 1 }
         ],
-        rows: items.map((it, i) => [i + 1, escapeHtml(it.name), it.qty, formatMoneyOrZero(it.price), formatMoneyOrZero(it.discount), formatMoneyOrZero(it.total)]),
+        rows: items.map((it, i) => [i + 1, escapeHtml(it.name), it.qty, formatMoneyOrZero(it.price), fmtDec(it.discount), formatMoneyOrZero(it.total)]),
         emptyText: 'No items.',
         last: `<div class="ap-sumrow"><div class="ap-stamp-cell">${rgceStampHTML(inv.status)}</div><table class="ap-totals"><tr><td>Item Total</td><td>${fmtDec(bd.itemTotal)}</td></tr><tr><td>Item Discount</td><td>${bd.itemDiscount ? '\u2212' : ''}${fmtDec(bd.itemDiscount)}</td></tr><tr><td>Special Discount</td><td>${bd.special ? '\u2212' : ''}${fmtDec(bd.special)}</td></tr>
           ${inv.taxPercent ? `<tr><td>Tax (${inv.taxPercent}%)</td><td>${formatMoneyOrZero(inv.taxAmount)}</td></tr>` : ''}
@@ -7238,7 +7240,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           <td style="padding:9px 8px;font-size:12px;font-weight:600;">${escapeHtml(it.name)}</td>
           <td style="padding:9px 8px;font-size:12px;text-align:center;">${it.qty}</td>
           <td style="padding:9px 8px;font-size:12px;text-align:right;">${formatMoneyOrZero(it.price)}</td>
-          <td style="padding:9px 8px;font-size:12px;text-align:right;">${formatMoneyOrZero(it.discount)}</td>
+          <td style="padding:9px 8px;font-size:12px;text-align:right;">${fmtDec(it.discount)}</td>
           <td style="padding:9px 8px;font-size:12px;text-align:right;font-weight:700;">${formatMoneyOrZero(it.total)}</td>
         </tr>
       `).join('');
