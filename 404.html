@@ -181,6 +181,62 @@
     setInterval(function () { if (!document.hidden && !live) pull(); }, 60000);
   })();
   </script>
+  <script>
+  /* Invoice rules served from the server. Set in the admin app (Site controls tab -> Invoice rules), saved in the
+     public doc site_public/invoice-rules and read live here. The invoice code reads window.__invRules. */
+  (function () {
+    var K = 'rgce_inv_rules', root = document.documentElement;
+    var css = document.createElement('style');
+    css.textContent = 'html[data-inv-itemdisc="off"] #invoiceItemsTable th:nth-child(5),html[data-inv-itemdisc="off"] #invoiceItemsTable td:nth-child(5){display:none!important}'
+      + 'html[data-inv-sp="off"] #invSpRow{display:none!important}';
+    (document.head || root).appendChild(css);
+    function num(v, d) { v = Number(v); return isFinite(v) ? v : d; }
+    function norm(d) {
+      d = d || {};
+      var at = num(d.rndAt, 0.5); if (at < 0.01 || at > 0.99) at = 0.5;
+      return {
+        itemDiscOn: d.itemDiscOn !== false, spOn: d.spOn !== false,
+        spType: d.spType === 'percent' ? 'percent' : 'fixed', spDefault: Math.max(0, num(d.spDefault, 0)),
+        spMaxPct: Math.max(0, num(d.spMaxPct, 0)), spMaxAmt: Math.max(0, num(d.spMaxAmt, 0)),
+        rndOn: d.rndOn !== false, rndAt: at, savOn: d.savOn !== false
+      };
+    }
+    function apply(r) {
+      window.__invRules = r;
+      if (r.itemDiscOn) root.removeAttribute('data-inv-itemdisc'); else root.setAttribute('data-inv-itemdisc', 'off');
+      if (r.spOn) root.removeAttribute('data-inv-sp'); else root.setAttribute('data-inv-sp', 'off');
+      try { window.dispatchEvent(new Event('inv-rules')); } catch (e) {}
+    }
+    function set(d) { var r = norm(d); try { localStorage.setItem(K, JSON.stringify(r)); } catch (e) {} apply(r); }
+    var c = null; try { c = JSON.parse(localStorage.getItem(K) || 'null'); } catch (e) {}
+    apply(norm(c));   /* last known rules, so the page never flashes */
+    function rv(f, k) { var x = f && f[k]; if (!x) return undefined; if ('booleanValue' in x) return x.booleanValue; if ('stringValue' in x) return x.stringValue; if ('doubleValue' in x) return x.doubleValue; if ('integerValue' in x) return Number(x.integerValue); };
+    function fromRest(f) { var o = {}; ['itemDiscOn', 'spOn', 'spType', 'spDefault', 'spMaxPct', 'spMaxAmt', 'rndOn', 'rndAt', 'savOn'].forEach(function (k) { var v = rv(f, k); if (v !== undefined) o[k] = v; }); return o; }
+    function pull() {
+      if (!/^https?:$/.test(location.protocol)) return;
+      fetch('https://firestore.googleapis.com/v1/projects/rgce-sparkdesk-2/databases/(default)/documents/site_public/invoice-rules?key=AIzaSyCZOUCY2_19d6g5pnuVmEi1prfc-wBeN9w', { cache: 'no-store' })
+        .then(function (r) { if (r.status === 404) { set({}); return null; } return r.ok ? r.json() : null; })
+        .then(function (d) { if (d && d.fields) set(fromRest(d.fields)); })
+        .catch(function () {});
+    }
+    pull();
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
+    window.addEventListener('focus', pull); window.addEventListener('pageshow', pull); window.addEventListener('online', pull);
+    var live = false;
+    function startLive() {
+      if (live || !window.FB || typeof window.FB.onSnapshot !== 'function') return;
+      live = true;
+      try {
+        window.FB.onSnapshot(window.FB.doc(window.FB.db, 'site_public', 'invoice-rules'), function (snap) {
+          if (snap && snap.exists()) set(snap.data() || {});
+          else if (snap && !snap.metadata.fromCache) set({});
+        }, function () { live = false; });
+      } catch (e) { live = false; }
+    }
+    if (window.FB) startLive(); else window.addEventListener('firebase-ready', startLive, { once: true });
+    setInterval(function () { if (!document.hidden && !live) pull(); }, 60000);
+  })();
+  </script>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23fff' stroke='%230f2d4a' stroke-opacity='.25' stroke-width='2'/%3E%3Ctext x='32' y='38.5' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-weight='800' font-size='18' fill='%230f2d4a'%3ERGCE%3C/text%3E%3C/svg%3E">
   <title>RGCE SparkDesk – Customer Management System</title>
 
@@ -1168,6 +1224,7 @@ font-size: 9.5px; line-height: 1.4; padding: 5px 8px;
 border-left: 2px solid #000; margin: 6px 0 0; flex: 0 0 auto;
 }
 .auto-page .ap-notes.center { text-align: center; border-left: 0; font-style: italic; }
+.auto-page .ap-savings { text-align: center; font-weight: 800; font-size: 12px; margin: 6px 0 4px; flex: 0 0 auto; }
 .auto-page .ap-footer {
 text-align: center; font-size: 9px; padding-top: 5px;
 border-top: 1px dashed #000; margin-top: auto; line-height: 1.4; flex: 0 0 auto;
@@ -2173,11 +2230,15 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           <div class="invoice-totals">
             <div class="invoice-totals-inner">
               <div class="invoice-total-row">
-                <span class="invoice-total-label">Subtotal</span>
-                <span id="invSubtotal">0</span>
+                <span class="invoice-total-label">Item Total</span>
+                <span id="invItemTotal">0</span>
               </div>
               <div class="invoice-total-row">
-                <span class="invoice-total-label">Discount</span>
+                <span class="invoice-total-label">Item Discount</span>
+                <span id="invItemDiscount">0</span>
+              </div>
+              <div class="invoice-total-row" id="invSpRow">
+                <span class="invoice-total-label">Special Discount <small id="invSpHint" style="font-weight:400;opacity:.75"></small></span>
                 <div class="invoice-discount-inputs">
                   <select id="invDiscountType">
                     <option value="fixed">Amount</option>
@@ -2186,12 +2247,20 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
                   <input type="number" id="invDiscountValue" min="0" step="1" placeholder="0">
                 </div>
               </div>
-              <div class="invoice-total-row">
+              <div class="invoice-total-row" hidden>
                 <span class="invoice-total-label">Tax (<span id="invTaxPercentLabel">0</span>%)</span>
                 <span id="invTaxAmount">0</span>
               </div>
+              <div class="invoice-total-row">
+                <span class="invoice-total-label">Sub Total</span>
+                <span id="invSubTotalNet">0</span>
+              </div>
+              <div class="invoice-total-row">
+                <span class="invoice-total-label">+/- Rounding</span>
+                <span id="invRounding">0</span>
+              </div>
               <div class="invoice-total-row grand">
-                <span class="invoice-total-label"><strong>Grand Total</strong></span>
+                <span class="invoice-total-label"><strong>Net Payable</strong></span>
                 <span id="invGrandTotal">0</span>
               </div>
               <div class="invoice-total-row">
@@ -3176,6 +3245,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           </table>
         </div>
         ${last ? (cfg.last || '') : `<div class="ap-notes center">Continued on next page — totals appear on the final page.</div>`}
+        ${last && cfg.savings ? `<div class="ap-savings">${cfg.savings}</div>` : ''}
         <div class="ap-footer"><strong>Thank you for your business.</strong><br>${cfg.footer || 'Computer-generated document. No signature required.'}</div>
       </div></div>`;
     }
@@ -5994,16 +6064,44 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       return num;
     }
 
+    const IR = () => window.__invRules || {};   /* invoice rules set in the admin app */
     function calcInvoiceItemTotal(it) {
       const qty = Math.max(0, Number(it.qty) || 0);
       const price = Math.max(0, Number(it.price) || 0);
-      const disc = Math.max(0, Number(it.discount) || 0);
+      const disc = IR().itemDiscOn === false ? 0 : Math.max(0, Number(it.discount) || 0);
       return Math.max(0, qty * price - disc);
     }
 
+    /* Rounding rule: fraction .50 or more rounds the net payable UP by the missing part (+1 taka side);
+       under .50 the fraction is simply not added (net payable drops to the whole taka). */
+    function invoiceRoundNet(sub) {
+      sub = Math.round((Number(sub) || 0) * 100) / 100;
+      if (IR().rndOn === false) return { net: sub, rounding: 0 };
+      const frac = Math.round((sub - Math.floor(sub)) * 100) / 100;
+      const net = frac >= (IR().rndAt || 0.5) ? Math.ceil(sub) : Math.floor(sub);
+      return { net: net, rounding: Math.round((net - sub) * 100) / 100 };
+    }
+    function fmtDec(v) { v = Math.round((Number(v) || 0) * 100) / 100; return v.toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+    function fmtSigned(v) { v = Math.round((Number(v) || 0) * 100) / 100; return (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+    /* Money lines of a saved (or public) invoice, worked out from its items so older invoices show correctly too. */
+    function invBreakdown(inv) {
+      let gross = 0, net = 0;
+      (inv.items || []).forEach(it => {
+        const g = Math.max(0, (Number(it.qty) || 0) * (Number(it.price) || 0));
+        const t = (it.total === undefined || it.total === null) ? Math.max(0, g - (Number(it.discount) || 0)) : Number(it.total) || 0;
+        gross += g; net += t;
+      });
+      const itemDiscount = Math.max(0, Math.round((gross - net) * 100) / 100);
+      const special = Number(inv.discountAmount) || 0;
+      const rounding = Number(inv.rounding) || 0;
+      const total = Number(inv.total) || 0;
+      return { itemTotal: gross, itemDiscount: itemDiscount, special: special, subTotal: total - rounding, rounding: rounding, total: total, savings: itemDiscount + special };
+    }
+
     function getInvoiceTotals() {
-      let subtotal = 0;
-      invoiceWorkingItems.forEach(it => { subtotal += calcInvoiceItemTotal(it); });
+      let subtotal = 0, itemGross = 0;
+      invoiceWorkingItems.forEach(it => { subtotal += calcInvoiceItemTotal(it); itemGross += Math.max(0, Number(it.qty) || 0) * Math.max(0, Number(it.price) || 0); });
+      const itemDiscount = Math.max(0, Math.round((itemGross - subtotal) * 100) / 100);
       const discTypeEl = document.getElementById('invDiscountType');
       const discValEl = document.getElementById('invDiscountValue');
       const discType = discTypeEl ? discTypeEl.value : 'fixed';
@@ -6014,19 +6112,34 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       } else {
         discountAmount = Math.min(subtotal, Math.round(discVal));
       }
+      let spCapped = '';
+      const R = IR();
+      if (R.spOn === false) { discountAmount = 0; }
+      else {
+        const raw = discountAmount;
+        if (R.spMaxPct > 0) discountAmount = Math.min(discountAmount, Math.floor(subtotal * R.spMaxPct / 100));
+        if (R.spMaxAmt > 0) discountAmount = Math.min(discountAmount, Math.round(R.spMaxAmt));
+        if (discountAmount < raw) spCapped = 'max ' + formatMoneyOrZero(discountAmount);
+      }
       const taxable = subtotal - discountAmount;
       const taxPercent = 0;
       const taxAmount = 0;
-      const total = taxable + taxAmount;
+      const subTotalRaw = taxable + taxAmount;
+      const rnd = invoiceRoundNet(subTotalRaw);
+      const total = rnd.net;
       const paidEl = document.getElementById('invPaidAmount');
       const paid = Math.max(0, Number(paidEl && paidEl.value) || 0);
       const due = Math.max(0, total - paid);
-      return { subtotal, discountAmount, taxPercent, taxAmount, total, paid, due };
+      return { spCapped, subtotal, itemTotal: itemGross, itemDiscount, subTotalRaw, rounding: rnd.rounding, discountAmount, taxPercent, taxAmount, total, paid, due };
     }
 
     function updateInvoiceTotals() {
       const t = getInvoiceTotals();
-      document.getElementById('invSubtotal').textContent = formatMoneyOrZero(t.subtotal);
+      const spH = document.getElementById('invSpHint'); if (spH) spH.textContent = t.spCapped ? '(' + t.spCapped + ')' : '';
+      document.getElementById('invItemTotal').textContent = fmtDec(t.itemTotal);
+      document.getElementById('invItemDiscount').textContent = (t.itemDiscount ? '\u2212' : '') + fmtDec(t.itemDiscount);
+      document.getElementById('invSubTotalNet').textContent = fmtDec(t.subTotalRaw);
+      document.getElementById('invRounding').textContent = t.rounding ? fmtSigned(t.rounding) : '0';
       document.getElementById('invTaxPercentLabel').textContent = t.taxPercent;
       document.getElementById('invTaxAmount').textContent = formatMoneyOrZero(t.taxAmount);
       document.getElementById('invGrandTotal').textContent = formatMoneyOrZero(t.total);
@@ -6038,6 +6151,8 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         else statusSel.value = 'Unpaid';
       }
     }
+
+    window.addEventListener('inv-rules', () => { if (document.getElementById('invItemTotal')) { try { updateInvoiceTotals(); } catch (e) {} } });
 
     let productIndex = [];
     function rebuildProductIndex() {
@@ -6311,8 +6426,8 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         document.getElementById('invCustomerPhone').value = '';
         document.getElementById('invCustomerAddress').value = '';
         invoiceWorkingItems = [{ name: '', qty: 0, price: 0, discount: 0 }];
-        document.getElementById('invDiscountType').value = 'fixed';
-        document.getElementById('invDiscountValue').value = '';
+        document.getElementById('invDiscountType').value = IR().spType || 'fixed';
+        document.getElementById('invDiscountValue').value = IR().spDefault > 0 ? IR().spDefault : '';
         document.getElementById('invPaidAmount').value = '';
         document.getElementById('invPaymentMethod').value = 'Cash';
         document.getElementById('invStatus').value = 'Unpaid';
@@ -6502,6 +6617,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           customerAddress: inv.customer.address || '',
           items: inv.items,
           subtotal: inv.subtotal,
+          rounding: Number(inv.rounding) || 0,
           discountAmount: inv.discountAmount,
           taxAmount: inv.taxAmount,
           taxPercent: inv.taxPercent,
@@ -6533,7 +6649,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       const invNum = document.getElementById('invNumber').value;
       const dateISO = document.getElementById('invDate').value || todayISO();
       const custName = titleCase(name);
-      const discountValueNum = Number(document.getElementById('invDiscountValue').value) || 0;
+      const discountValueNum = IR().spOn === false ? 0 : (Number(document.getElementById('invDiscountValue').value) || 0);
       const paidNum = Number(document.getElementById('invPaidAmount').value) || 0;
       return {
         id: editingInvoiceId || generateId(),
@@ -6549,10 +6665,13 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           name: it.name || '',
           qty: Number(it.qty) || 0,
           price: Number(it.price) || 0,
-          discount: Number(it.discount) || 0,
+          discount: IR().itemDiscOn === false ? 0 : (Number(it.discount) || 0),
           total: calcInvoiceItemTotal(it)
         })),
         subtotal: totals.subtotal,
+        itemTotal: totals.itemTotal,
+        itemDiscount: totals.itemDiscount,
+        rounding: totals.rounding,
         discountType: document.getElementById('invDiscountType').value,
         discountValue: discountValueNum,
         discountAmount: totals.discountAmount,
@@ -6900,6 +7019,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       const inv = invoices.find(i => i.id === id);
       if (!inv) { showToast('Invoice not found.', 'error'); return; }
       rgceSetModal('invoice/' + rgceEnc(id));
+      const bd = invBreakdown(inv);
       const itemsRows = inv.items.map((it, i) => `
         <tr>
           <td style="text-align:center;">${i + 1}</td>
@@ -6955,11 +7075,13 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           <div style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
             <div style="flex:1 1 140px;display:flex;justify-content:flex-start;">${rgceStampHTML(inv.status, 'rgce-stamp-ui')}</div>
             <table style="font-size:13px;width:100%;max-width:320px;">
-              <tr><td style="padding:5px 0;color:var(--muted);">Subtotal</td><td style="padding:5px 0;text-align:right;">${formatMoneyOrZero(inv.subtotal)}</td></tr>
-              <tr><td style="padding:5px 0;color:var(--muted);">Discount</td><td style="padding:5px 0;text-align:right;">-${formatMoneyOrZero(inv.discountAmount)}</td></tr>
-              <tr><td style="padding:5px 0;color:var(--muted);">Tax</td><td style="padding:5px 0;text-align:right;">${formatMoneyOrZero(inv.taxAmount)}</td></tr>
+              <tr><td style="padding:5px 0;color:var(--muted);">Item Total</td><td style="padding:5px 0;text-align:right;">${fmtDec(bd.itemTotal)}</td></tr>
+              <tr><td style="padding:5px 0;color:var(--muted);">Item Discount</td><td style="padding:5px 0;text-align:right;">${bd.itemDiscount ? '\u2212' : ''}${fmtDec(bd.itemDiscount)}</td></tr>
+              <tr><td style="padding:5px 0;color:var(--muted);">Special Discount</td><td style="padding:5px 0;text-align:right;">${bd.special ? '\u2212' : ''}${fmtDec(bd.special)}</td></tr>
+              <tr><td style="padding:5px 0;color:var(--muted);">Sub Total</td><td style="padding:5px 0;text-align:right;">${fmtDec(bd.subTotal)}</td></tr>
+              <tr><td style="padding:5px 0;color:var(--muted);">+/- Rounding</td><td style="padding:5px 0;text-align:right;">${bd.rounding ? fmtSigned(bd.rounding) : '0'}</td></tr>
               <tr style="border-top:2px solid var(--text);border-bottom:2px solid var(--text);">
-                <td style="padding:8px 0;font-weight:800;color:var(--primary);font-size:15px;">TOTAL</td>
+                <td style="padding:8px 0;font-weight:800;color:var(--primary);font-size:15px;">NET PAYABLE</td>
                 <td style="padding:8px 0;text-align:right;font-weight:800;color:var(--primary);font-size:15px;">${formatMoneyOrZero(inv.total)}</td>
               </tr>
               <tr><td style="padding:5px 0;color:var(--muted);">Paid</td><td style="padding:5px 0;text-align:right;color:var(--success);font-weight:700;">${formatMoneyOrZero(inv.paid)}</td></tr>
@@ -6967,6 +7089,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
             </table>
           </div>
           ${inv.notes ? `<div style="margin-top:16px;padding:10px 12px;background:var(--panel);border-left:3px solid var(--primary);border-radius:3px;font-size:12px;color:var(--text);"><strong>Notes:</strong> ${escapeHtml(inv.notes)}</div>` : ''}
+          ${(bd.savings > 0 && IR().savOn !== false) ? `<div style="margin-top:14px;text-align:center;font-size:13px;font-weight:800;color:var(--success);">Total Savings: ${fmtDec(bd.savings)}</div>` : ''}
           <div style="margin-top:16px;padding-top:12px;border-top:1px dashed var(--border);font-size:11px;color:var(--muted);text-align:center;">
             Amount in words: <em>${numberToWords(inv.total)}</em>
           </div>
@@ -7021,8 +7144,10 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
 
     function buildInvoicePrintHTML(inv, qrSvg, publicUrl) {
       const items = inv.items || [];
+      const bd = invBreakdown(inv);
       const cfg = {
         title: 'Invoice',
+        savings: (bd.savings > 0 && IR().savOn !== false) ? 'Total Savings: ' + fmtDec(bd.savings) : '',
         qrUrl: publicUrl,
         qrLabel: 'Scan',
         meta: [
@@ -7045,9 +7170,10 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         ],
         rows: items.map((it, i) => [i + 1, escapeHtml(it.name), it.qty, formatMoneyOrZero(it.price), formatMoneyOrZero(it.discount), formatMoneyOrZero(it.total)]),
         emptyText: 'No items.',
-        last: `<div class="ap-sumrow"><div class="ap-stamp-cell">${rgceStampHTML(inv.status)}</div><table class="ap-totals"><tr><td>Subtotal</td><td>${formatMoneyOrZero(inv.subtotal)}</td></tr><tr><td>Discount</td><td>−${formatMoneyOrZero(inv.discountAmount)}</td></tr>
+        last: `<div class="ap-sumrow"><div class="ap-stamp-cell">${rgceStampHTML(inv.status)}</div><table class="ap-totals"><tr><td>Item Total</td><td>${fmtDec(bd.itemTotal)}</td></tr><tr><td>Item Discount</td><td>${bd.itemDiscount ? '\u2212' : ''}${fmtDec(bd.itemDiscount)}</td></tr><tr><td>Special Discount</td><td>${bd.special ? '\u2212' : ''}${fmtDec(bd.special)}</td></tr>
           ${inv.taxPercent ? `<tr><td>Tax (${inv.taxPercent}%)</td><td>${formatMoneyOrZero(inv.taxAmount)}</td></tr>` : ''}
-          <tr class="grand"><td>Grand Total</td><td>${formatMoneyOrZero(inv.total)}</td></tr>
+          <tr><td>Sub Total</td><td>${fmtDec(bd.subTotal)}</td></tr><tr><td>+/- Rounding</td><td>${bd.rounding ? fmtSigned(bd.rounding) : '0'}</td></tr>
+          <tr class="grand"><td>Net Payable</td><td>${formatMoneyOrZero(inv.total)}</td></tr>
           <tr><td>Paid</td><td>${formatMoneyOrZero(inv.paid)}</td></tr>
           <tr><td><strong>Due</strong></td><td>${formatMoneyOrZero(inv.due)}</td></tr></table></div>
           <div class="ap-words"><div><span class="ap-words-label">Amount in Words</span><em>${numberToWords(inv.total)}</em></div><div class="ap-qr-cell">${qrSvg || ''}<div class="ap-qr-url">${escapeHtml(publicUrl || '')}</div></div></div>
@@ -7105,6 +7231,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     }
 
     function renderPublicInvoiceView(container, inv) {
+      const bd = invBreakdown(inv);
       const itemsRows = (inv.items || []).map((it, i) => `
         <tr style="border-bottom:1px solid var(--border);">
           <td style="padding:9px 8px;font-size:12px;">${i + 1}</td>
@@ -7203,10 +7330,12 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
                 </div>
 
                 <div style="flex:1;min-width:220px;max-width:340px;margin-left:auto;font-size:13px;">
-                  <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--border);color:var(--muted);"><span>Subtotal</span><span>${formatMoneyOrZero(inv.subtotal)}</span></div>
-                  <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--border);color:var(--muted);"><span>Discount</span><span>-${formatMoneyOrZero(inv.discountAmount)}</span></div>
-                  <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--border);color:var(--muted);"><span>Tax</span><span>${formatMoneyOrZero(inv.taxAmount)}</span></div>
-                  <div style="display:flex;justify-content:space-between;padding:12px 0;border-top:2px solid var(--primary);border-bottom:2px solid var(--primary);color:var(--primary);font-weight:800;font-size:17px;"><span>TOTAL</span><span>${formatMoneyOrZero(inv.total)}</span></div>
+                  <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--border);color:var(--muted);"><span>Item Total</span><span>${fmtDec(bd.itemTotal)}</span></div>
+                  <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--border);color:var(--muted);"><span>Item Discount</span><span>${bd.itemDiscount ? '\u2212' : ''}${fmtDec(bd.itemDiscount)}</span></div>
+                  <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--border);color:var(--muted);"><span>Special Discount</span><span>${bd.special ? '\u2212' : ''}${fmtDec(bd.special)}</span></div>
+                  <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--border);color:var(--muted);"><span>Sub Total</span><span>${fmtDec(bd.subTotal)}</span></div>
+                  <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--border);color:var(--muted);"><span>+/- Rounding</span><span>${bd.rounding ? fmtSigned(bd.rounding) : '0'}</span></div>
+                  <div style="display:flex;justify-content:space-between;padding:12px 0;border-top:2px solid var(--primary);border-bottom:2px solid var(--primary);color:var(--primary);font-weight:800;font-size:17px;"><span>NET PAYABLE</span><span>${formatMoneyOrZero(inv.total)}</span></div>
                   <div style="display:flex;justify-content:space-between;padding:6px 0;color:var(--success);font-weight:700;"><span>Paid</span><span>${formatMoneyOrZero(inv.paid)}</span></div>
                   <div style="display:flex;justify-content:space-between;padding:10px 0;color:var(--danger);font-weight:800;font-size:15px;"><span>DUE</span><span>${formatMoneyOrZero(inv.due)}</span></div>
                 </div>
@@ -7216,6 +7345,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
 
             ${inv.notes ? `<div style="padding:0 24px 20px;"><div style="background:var(--panel-alt);border-left:3px solid var(--primary);padding:12px 14px;border-radius:4px;font-size:12px;color:var(--text);"><strong>Notes:</strong> ${escapeHtml(inv.notes)}</div></div>` : ''}
 
+            ${(bd.savings > 0 && IR().savOn !== false) ? `<div style="padding:4px 24px 14px;text-align:center;font-size:14px;font-weight:800;color:var(--success);">Total Savings: ${fmtDec(bd.savings)}</div>` : ''}
             <div style="padding:16px 24px 20px;border-top:1px dashed var(--border);text-align:center;font-size:11px;color:var(--muted);">
               Verified invoice from <strong>${escapeHtml(inv.shopName || 'Roza Gift Corner & Electric')}</strong><br>
               ${escapeHtml(inv.shopAddress || '')}
@@ -10064,7 +10194,7 @@ background: var(--panel-alt); color: var(--text); font-family: inherit; font-siz
     'Gifts • Electrical • Cosmetics — Under One Roof':'গিফট • ইলেকট্রিক • কসমেটিক্স — এক ছাদের নিচে','Last Sync: Never':'সর্বশেষ সিংক: কখনো নয়','Not configured':'কনফিগার করা হয়নি',
     'Add New Customer':'নতুন কাস্টমার যোগ করুন','Customer Name':'কাস্টমারের নাম','Phone Number':'ফোন নম্বর','Phone':'ফোন','Address':'ঠিকানা','Source':'সোর্স','Name':'নাম','Status':'অবস্থা','Notes':'নোট','Note':'নোট','Actions':'অ্যাকশন','Action':'অ্যাকশন','SL':'ক্রম',
     'Due':'বাকি','Paid':'পরিশোধিত','Unpaid':'অপরিশোধিত','Partial':'আংশিক','Partial Paid':'আংশিক পরিশোধ','Hidden Due':'গোপন বাকি','Fully Paid':'সম্পূর্ণ পরিশোধ','With Due':'বাকি আছে','Total Due':'মোট বাকি','Total Paid':'মোট পরিশোধ','Current Due':'বর্তমান বাকি','Current Outstanding':'বর্তমান বকেয়া','Net Outstanding':'নিট বকেয়া',
-    'Total Customers':'মোট কাস্টমার','Total Invoices':'মোট ইনভয়েস','Total Billed':'মোট বিল','Total Transactions':'মোট লেনদেন','Total':'মোট','TOTAL':'মোট','Subtotal':'উপমোট','Grand Total':'সর্বমোট','Discount':'ছাড়','Tax':'ট্যাক্স','Avg Due':'গড় বাকি','Percentage':'শতাংশ','Count':'সংখ্যা','Breakdown':'বিশ্লেষণ','Overview':'সারসংক্ষেপ','Trends':'প্রবণতা',
+    'Total Customers':'মোট কাস্টমার','Total Invoices':'মোট ইনভয়েস','Total Billed':'মোট বিল','Total Transactions':'মোট লেনদেন','Total':'মোট','TOTAL':'মোট','Subtotal':'উপমোট','Grand Total':'সর্বমোট','Item Total':'আইটেম মোট','Item Discount':'আইটেম ছাড়','Special Discount':'বিশেষ ছাড়','Sub Total':'উপমোট','+/- Rounding':'+/- রাউন্ডিং','Net Payable':'নেট প্রদেয়','NET PAYABLE':'নেট প্রদেয়','Total Savings':'মোট সাশ্রয়','Discount':'ছাড়','Tax':'ট্যাক্স','Avg Due':'গড় বাকি','Percentage':'শতাংশ','Count':'সংখ্যা','Breakdown':'বিশ্লেষণ','Overview':'সারসংক্ষেপ','Trends':'প্রবণতা',
     'Save Customer':'কাস্টমার সংরক্ষণ','Save Changes':'পরিবর্তন সংরক্ষণ','Save Payment':'পেমেন্ট সংরক্ষণ','Save Invoice':'ইনভয়েস সংরক্ষণ','Save Without Printing':'প্রিন্ট ছাড়া সংরক্ষণ','Save & Print':'সংরক্ষণ ও প্রিন্ট','Cancel':'বাতিল','Close':'বন্ধ','Close Form':'ফর্ম বন্ধ','Back':'পিছনে','Back to Edit':'সম্পাদনায় ফিরুন','Edit':'এডিট','Delete':'ডিলিট','Pay':'পে','Print':'প্রিন্ট','View':'দেখুন','Download':'ডাউনলোড','Restore':'রিস্টোর','Submit':'জমা দিন','Select All':'সব নির্বাচন','Clear Filters':'ফিল্টার মুছুন','Clear Selected':'নির্বাচিত মুছুন','Clear Amounts':'টাকা মুছুন','Clear Note':'নোট মুছুন','Reload Preview':'প্রিভিউ রিলোড',
     'Customer Preview':'কাস্টমার প্রিভিউ','Customer Information':'কাস্টমারের তথ্য','Customer Register':'কাস্টমার রেজিস্টার','All Customers':'সব কাস্টমার','Delete Customer':'কাস্টমার ডিলিট','Delete Invoice':'ইনভয়েস ডিলিট','Receive Payment':'পেমেন্ট গ্রহণ','Payment':'পেমেন্ট','Payment History':'পেমেন্টের ইতিহাস','Payment Method':'পেমেন্ট পদ্ধতি','Payment Note':'পেমেন্টের নোট','Payment Received':'পেমেন্ট প্রাপ্ত','Payments Received':'প্রাপ্ত পেমেন্ট','Paid Amount':'পরিশোধিত টাকা','Paid via':'পরিশোধ মাধ্যম','Due Added':'বাকি যোগ','Due added':'বাকি যোগ','Adjustment':'সমন্বয়','Adjustments':'সমন্বয়','Edit Adjustment':'সমন্বয় এডিট','Increase':'বৃদ্ধি','Decrease':'হ্রাস','Cash':'নগদ','Card':'কার্ড','bKash':'বিকাশ','Nagad':'নগদ (Nagad)','Other':'অন্যান্য','Amount':'টাকার পরিমাণ','Amount in Words':'কথায় টাকা','Date':'তারিখ','Date Added':'যোগের তারিখ','Time':'সময়','Type':'ধরন','History':'ইতিহাস','Details':'বিবরণ','Description':'বিবরণ','Category':'বিভাগ','Method':'পদ্ধতি','Method:':'পদ্ধতি:',
     'Invoice':'ইনভয়েস','INVOICE':'ইনভয়েস','Invoice #':'ইনভয়েস নং','Invoice Number':'ইনভয়েস নম্বর','Invoice Date':'ইনভয়েসের তারিখ','Invoice Preview – ':'ইনভয়েস প্রিভিউ – ','Preview Invoice — ':'ইনভয়েস প্রিভিউ — ','New Invoice':'নতুন ইনভয়েস','Line Items':'আইটেম তালিকা','Add Item':'আইটেম যোগ','Add Row':'সারি যোগ','Item':'আইটেম','Item Description':'আইটেমের বিবরণ','Qty':'পরিমাণ','Unit Price':'একক দাম','Price':'দাম','Bill To':'বিল প্রাপক','Issued By':'প্রদানকারী','Thank you for your business.':'আপনার ব্যবসার জন্য ধন্যবাদ।','Invoice Verification':'ইনভয়েস যাচাই','Invoice deleted.':'ইনভয়েস ডিলিট হয়েছে।','Invoice not found.':'ইনভয়েস পাওয়া যায়নি।','No invoices found.':'কোনো ইনভয়েস পাওয়া যায়নি।',
