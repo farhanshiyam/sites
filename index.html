@@ -6207,6 +6207,13 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       if (box) box.scrollBy(dx, dy); else window.scrollBy(dx, dy);
     }, { capture: true, passive: false });
 
+    /* the top header stays fixed while the page scrolls; keep jump-to-section scrolling clear of it */
+    (function () {
+      const h = document.querySelector('.hdr2'); if (!h) return;
+      const set = () => document.documentElement.style.setProperty('--hdr2-h', h.offsetHeight + 'px');
+      set(); try { new ResizeObserver(set).observe(h); } catch (e) { window.addEventListener('resize', set); }
+    })();
+
     window.addEventListener('inv-rules', () => { if (document.getElementById('invItemTotal')) { try { updateInvoiceTotals(); } catch (e) {} } });
 
     let productIndex = [];
@@ -10353,7 +10360,8 @@ background: var(--panel-alt); color: var(--text); font-family: inherit; font-siz
 
 
 <style id="rgce-modern-header">
-.hdr2 { background: var(--panel); color: var(--text); border-bottom: 1px solid var(--border); font-size: 13px; position: relative; z-index: 600; box-shadow: var(--shadow-sm); }
+.hdr2 { background: var(--panel); color: var(--text); border-bottom: 1px solid var(--border); font-size: 13px; position: sticky; top: 0; z-index: 600; box-shadow: var(--shadow-sm); }
+html { scroll-padding-top: var(--hdr2-h, 0px); }
 .hdr2-row { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 6px 20px; }
 .hdr2-top { min-height: 56px; border-bottom: 1px solid var(--border); }
 .hdr2-sub { min-height: 44px; background: var(--panel-alt); font-size: 12px; }
@@ -10449,7 +10457,7 @@ body.dark-mode .dcu-ticker{background:var(--footer-bg);border-bottom:1px solid v
 .dcu-tk-move .d{opacity:.6;margin:0 18px}
 @keyframes dcuTk{to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.dcu-tk-move{animation:none}.dcu-tk-track{overflow-x:auto}}
-.hdr2{position:sticky;top:-36px;z-index:600}
+.hdr2{position:sticky;top:0;z-index:600}
 .hdr2-top{gap:10px 18px;flex-wrap:nowrap;min-height:68px}
 .dcu-brand{display:flex;align-items:center;gap:12px;flex:none;min-width:0;cursor:pointer;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit}
 .dcu-seal-sm{width:42px;height:42px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;letter-spacing:.3px;flex:none}
@@ -10472,7 +10480,7 @@ html[data-dcu-view="customers"] .dcu-svc>.dcu-nav-btn{background:var(--primary-l
 .hdr2 .dcu-menu-btn{display:none}
 @media(max-width:1440px){.dcu-brand small{display:none}}
 @media(max-width:1439px){
-.hdr2{position:relative;top:0}
+.hdr2{position:sticky;top:0}
 .hdr2-top{flex-wrap:wrap}
 .hdr2 .dcu-menu-btn{display:inline-flex}
 .dcu-nav{display:none;order:9;flex:1 0 100%;flex-direction:column;gap:6px;margin:0;padding:8px 0 10px;border-top:1px solid var(--border);max-height:68vh;overflow:auto}
