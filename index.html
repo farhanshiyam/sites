@@ -880,11 +880,10 @@ animation: cloudSpin 1.6s linear infinite;
 }
 .invoice-form-panel { display: none; }
 /* number boxes everywhere: no up/down arrows (they got in the way of scrolling); only the invoice % discount box keeps them */
-input[type=number] { -moz-appearance: textfield; appearance: textfield; }
-input[type=number]::-webkit-inner-spin-button,
-input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-input#invDiscountValue[data-pct="1"] { -moz-appearance: number-input; appearance: auto; }
-input#invDiscountValue[data-pct="1"]::-webkit-inner-spin-button { -webkit-appearance: inner-spin-button; }
+input[type=number]:not(#invDiscountValue[data-pct="1"]) { -moz-appearance: textfield; appearance: textfield; }
+input[type=number]:not(#invDiscountValue[data-pct="1"])::-webkit-inner-spin-button,
+input[type=number]:not(#invDiscountValue[data-pct="1"])::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* the invoice % discount box (data-pct="1") is left out of these rules, so it keeps the browser's own up/down arrows */
 .invoice-form-panel.visible { display: block; }
 .invoice-header-grid {
 display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
