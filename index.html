@@ -6177,11 +6177,35 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       }
     }
 
-    /* scrolling over a focused number box must scroll the page, not change the value */
+    /* Scrolling over a number box must scroll the page, never change the value.
+       The wheel's own action is cancelled and the nearest scrollable parent is scrolled instead.
+       The one exception is the invoice % discount box: with the cursor over it, the wheel raises / lowers the
+       value and the page does not scroll. */
+    let pctWheelAcc = 0;
     document.addEventListener('wheel', (e) => {
       const t = e.target;
-      if (t && t.type === 'number' && document.activeElement === t) t.blur();
-    }, { capture: true, passive: true });
+      if (!t || t.type !== 'number') return;
+      e.preventDefault();
+      if (t.id === 'invDiscountValue' && t.getAttribute('data-pct') === '1') {
+        pctWheelAcc += e.deltaY;
+        if (Math.abs(pctWheelAcc) < 40) return;
+        const dir = pctWheelAcc < 0 ? 1 : -1; pctWheelAcc = 0;
+        const cur = Number(t.value) || 0;
+        t.value = String(Math.min(100, Math.max(0, Math.round((cur + dir) * 100) / 100)));
+        t.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
+      let dy = e.deltaY, dx = e.deltaX;
+      if (e.deltaMode === 1) { dy *= 16; dx *= 16; }
+      let el = t.parentElement, box = null;
+      while (el && el !== document.body && el !== document.documentElement) {
+        const oy = getComputedStyle(el).overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight) { box = el; break; }
+        el = el.parentElement;
+      }
+      if (e.deltaMode === 2) { dy *= (box ? box.clientHeight : window.innerHeight); }
+      if (box) box.scrollBy(dx, dy); else window.scrollBy(dx, dy);
+    }, { capture: true, passive: false });
 
     window.addEventListener('inv-rules', () => { if (document.getElementById('invItemTotal')) { try { updateInvoiceTotals(); } catch (e) {} } });
 
