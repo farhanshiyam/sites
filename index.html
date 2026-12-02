@@ -1200,6 +1200,8 @@ vertical-align: middle; line-height: 1.3; overflow-wrap: anywhere;
 .auto-page .right { text-align: right; }
 .auto-page .bold { font-weight: 700; }
 .auto-page .ap-table tr.fill td { padding: 0; line-height: 0; font-size: 0; border-top: 0; }
+/* few items: the item rows grow to use the free space (set by printBuild) */
+.auto-page .ap-table.grow tbody tr:not(.fill) td { font-size: var(--gfs); padding: var(--gpy) 6px; }
 .auto-page .ap-plain { margin-top: 6px; flex: 0 0 auto; }
 .auto-page .ap-totals {
 width: 100%; max-width: 320px; margin-left: auto; margin-top: 8px;
@@ -3294,6 +3296,21 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         measure.innerHTML = `<div class="print-stack">${printPageHTML(cfg, f, n, l, k + 1, specs.length)}</div>`;
         const p = measure.querySelector('.auto-page');
         const fill = p.querySelector('tr.fill');
+        if (cfg.grow && fill) {
+          /* Few items leave a lot of empty space, so make the item rows bigger step by step while the table still fits. */
+          const gw = p.querySelector('.ap-table-wrap'), gt = gw.querySelector('table');
+          gt.classList.add('grow');
+          for (let fs = 10.5; fs <= 15.01; fs += 0.5) {
+            gt.style.setProperty('--gfs', fs + 'px');
+            gt.style.setProperty('--gpy', (4 + (fs - 10) * 1.1).toFixed(1) + 'px');
+            if (gt.offsetHeight + 18 > gw.clientHeight) {
+              fs -= 0.5;
+              if (fs < 10.5) { gt.classList.remove('grow'); gt.style.removeProperty('--gfs'); gt.style.removeProperty('--gpy'); }
+              else { gt.style.setProperty('--gfs', fs + 'px'); gt.style.setProperty('--gpy', (4 + (fs - 10) * 1.1).toFixed(1) + 'px'); }
+              break;
+            }
+          }
+        }
         if (fill) {
           const wrap = p.querySelector('.ap-table-wrap');
           const tbl = wrap.querySelector('table');
@@ -7149,6 +7166,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       const bd = invBreakdown(inv);
       const cfg = {
         title: 'Invoice',
+        grow: 1,
         savings: (bd.savings > 0 && IR().savOn !== false) ? 'Total Savings: ' + fmtDec(bd.savings) : '',
         qrUrl: publicUrl,
         qrLabel: 'Scan',
