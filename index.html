@@ -12279,11 +12279,10 @@ body.dark-mode #rzpOv .er{color:#ff8a8a}
 #rhPay .rzy-st.approved{color:#1b7f3b}#rhPay .rzy-st.rejected{color:#c62828}
 .rzy-lb{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.8);display:grid;place-items:center;padding:20px}.rzy-lb img{max-width:100%;max-height:100%;background:#fff;border-radius:12px;padding:10px}
 #rhPay .rzy-all{flex:1 1 100%;justify-content:flex-start;text-align:left;margin-top:2px}
-html.rzy-lock,html.rzy-lock body{overflow:hidden}
-html.rzy-lock{scrollbar-gutter:stable}
+@keyframes rzyPop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 .rzy-md,.rzy-md *{box-sizing:border-box}
-.rzy-md{position:fixed;inset:0;z-index:99990;background:rgba(10,20,30,.55);display:flex;align-items:center;justify-content:center;padding:14px;overscroll-behavior:contain;font-family:inherit}
-.rzy-mc{display:flex;flex-direction:column;width:100%;max-width:780px;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:hidden;background:#fff;color:#0f1f2e;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.rzy-md{position:fixed;inset:0;z-index:99990;background:transparent;pointer-events:none;display:flex;align-items:center;justify-content:center;padding:14px;overscroll-behavior:contain;font-family:inherit}
+.rzy-mc{pointer-events:auto;border:1px solid rgba(15,31,46,.14);animation:rzyPop .18s ease-out;display:flex;flex-direction:column;width:100%;max-width:780px;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:hidden;background:#fff;color:#0f1f2e;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .rzy-mh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 12px 18px;border-bottom:1px solid #dfe5ec}
 .rzy-mh h3{margin:0;font-size:19px;font-weight:800;line-height:1.25}
 .rzy-x{appearance:none;-webkit-appearance:none;flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:12px;background:#f1f4f8;color:#0f1f2e;font:inherit;font-size:28px;line-height:1;cursor:pointer;touch-action:manipulation}
@@ -12299,7 +12298,7 @@ html.rzy-lock{scrollbar-gutter:stable}
 .rzy-md table.wt img.qr{display:block;width:72px;height:72px;margin-top:6px;object-fit:contain;background:#fff!important;border:1px solid #000;cursor:zoom-in}
 .rzy-md table.wt button.cp{appearance:none;-webkit-appearance:none;margin:0;min-height:40px;border:1px solid #7a7a7a!important;background:#f0f0f0!important;color:#000!important;border-radius:3px;padding:6px 14px;font:11pt Calibri,"Segoe UI",Roboto,Arial,sans-serif!important;font-weight:400;cursor:pointer;touch-action:manipulation}
 .rzy-md table.wt button.cp:hover{background:#e1e1e1!important}
-body.dark-mode .rzy-mc{background:#16212e;color:#e6edf5}body.dark-mode .rzy-mh{border-bottom-color:#2d3b4d}body.dark-mode .rzy-x{background:#0f1824;color:#e6edf5}body.dark-mode .rzy-md .rzy-mu{color:#a6b4c4}
+body.dark-mode .rzy-mc{border-color:rgba(255,255,255,.14);background:#16212e;color:#e6edf5}body.dark-mode .rzy-mh{border-bottom-color:#2d3b4d}body.dark-mode .rzy-x{background:#0f1824;color:#e6edf5}body.dark-mode .rzy-md .rzy-mu{color:#a6b4c4}
 @media(max-width:480px){.rzy-md{padding:8px;align-items:flex-end}.rzy-mc{border-radius:16px 16px 12px 12px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}.rzy-mb{padding:12px}}
 @media(max-width:480px){#rgceHub #rhPay{padding:22px 16px;border-radius:18px}#rhPay .rzy-go{width:100%}}
 @media(max-width:340px){#rhPay .rzy-r2{grid-template-columns:minmax(0,1fr)}}
@@ -12504,19 +12503,25 @@ body.dark-mode #rhPay .rzy-go.rzy-gh{color:#8fc3ee;box-shadow:inset 0 0 0 2px #8
     if (accOpen || !methods().length) return;
     accBack = document.activeElement;
     var d = document.createElement('div'); d.id = 'rzyAcc'; d.className = 'rzy-md';
-    d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'rzyAccT');
+    d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'false'); d.setAttribute('aria-labelledby', 'rzyAccT');
     d.innerHTML = '<div class="rzy-mc">' + accInner() + '</div>';
     d.addEventListener('click', function (e) { if (e.target === d) closeAcc(); else onClick(e); });
-    var sbw = window.innerWidth - document.documentElement.clientWidth;   /* page scrollbar width, 0 on phones */
-    document.body.appendChild(d); document.documentElement.classList.add('rzy-lock'); accOpen = true;
-    if (sbw > 0 && !(window.CSS && CSS.supports && CSS.supports('scrollbar-gutter', 'stable'))) { accPad = document.body.style.paddingRight; document.body.style.paddingRight = sbw + 'px'; }
-    var x = d.querySelector('.rzy-x'); if (x) x.focus();
+    document.body.appendChild(d); accOpen = true;   /* no page lock / no dim: background stays usable */
+    var x = d.querySelector('.rzy-x'); if (x) { try { x.focus({ preventScroll: true }); } catch (e) {} }
     document.addEventListener('keydown', onKey);
+    setTimeout(function () { if (accOpen) document.addEventListener('click', outsideTap, true); }, 0);
     if (ON) { try { history.pushState({ rzyAcc: 1 }, '', BASE + 'payment'); } catch (e) {} }   /* the phone's Back button closes the popup */
+  }
+  /* touch / click anywhere outside the popup closes it (a scroll-drag does not, only a real tap) */
+  function outsideTap(e) {
+    var d = $('rzyAcc'); if (!d) return;
+    var t = e.target; if (!t || !t.closest) return;
+    if (t.closest('.rzy-mc') || t.closest('.rzy-lb') || t.closest('[data-x="acc"]')) return;
+    closeAcc();
   }
   function closeAcc(fromPop) {
     var d = $('rzyAcc'); if (d) d.remove();
-    var was = accOpen; accOpen = false; document.documentElement.classList.remove('rzy-lock'); document.removeEventListener('keydown', onKey);
+    var was = accOpen; accOpen = false; document.removeEventListener('keydown', onKey); document.removeEventListener('click', outsideTap, true);
     if (accPad !== null) { document.body.style.paddingRight = accPad; accPad = null; }
     if (accBack && accBack.focus) { try { accBack.focus({ preventScroll: true }); } catch (e) {} } accBack = null;
     if (was && !fromPop && ON && history.state && history.state.rzyAcc) { try { history.back(); } catch (e) {} }
@@ -12524,11 +12529,6 @@ body.dark-mode #rhPay .rzy-go.rzy-gh{color:#8fc3ee;box-shadow:inset 0 0 0 2px #8
   function onKey(e) {
     var d = $('rzyAcc'); if (!d) return;
     if (e.key === 'Escape' && !document.querySelector('.rzy-lb')) { closeAcc(); return; }
-    if (e.key === 'Tab') {
-      var f = d.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])'); if (!f.length) return;
-      var a = f[0], z = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
-    }
   }
   window.addEventListener('popstate', function () { if (accOpen) closeAcc(true); });
 
