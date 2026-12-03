@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RGCE Transactions – Live Sheet</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; font: 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .bar { height: 40px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 10px; background: #1f4e79; color: #fff; }
+  .bar .t { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar .s { font-size: 11px; opacity: .85; white-space: nowrap; }
+  .bar button, .bar a { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.55); border-radius: 6px; background: transparent; color: #fff; cursor: pointer; text-decoration: none; font-size: 16px; line-height: 1; }
+  .bar button:hover, .bar a:hover { background: rgba(255,255,255,.18); }
+  .spin { animation: sp .7s linear; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  iframe { display: block; width: 100%; height: calc(100% - 40px); border: 0; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <span class="t">RGCE Transactions – Live Sheet</span>
+  <span class="s" id="st"></span>
+  <button type="button" id="rf" title="Refresh" aria-label="Refresh"><span id="ic">&#8635;</span></button>
+  <a id="op" href="#" target="_blank" rel="noopener" title="Open in Google Sheets" aria-label="Open in Google Sheets">&#8599;</a>
+</div>
+<iframe id="f" title="RGCE Transactions Live Sheet"></iframe>
+<script>
+(function () {
+  var SHEET_ID = "1ZqqRi3j32fdBdT8nQ35OnnFWYNMThfjM_nHB95BSBeQ";
+  var PREVIEW = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/preview?rm=minimal&widget=true&headers=false&single=true";
+  var EDIT = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/edit";
+  var EVERY = 30000;                       /* automatic refresh, in milliseconds */
+  var f = document.getElementById('f'), st = document.getElementById('st'), ic = document.getElementById('ic');
+  document.getElementById('op').href = EDIT;
+  function stamp() { return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
+  function load() {
+    f.src = PREVIEW + "&_=" + Date.now();
+    st.textContent = "Updated " + stamp();
+  }
+  function manual() {
+    ic.classList.remove('spin'); void ic.offsetWidth; ic.classList.add('spin');
+    load();
+  }
+  document.getElementById('rf').addEventListener('click', manual);
+  document.addEventListener('keydown', function (e) { if (e.key === 'F5' || (e.ctrlKey && e.key.toLowerCase() === 'r')) { e.preventDefault(); manual(); } });
+  setInterval(function () { if (!document.hidden) load(); }, EVERY);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+  load();
+})();
+</script>
+</body>
+</html>
