@@ -1225,6 +1225,7 @@ align-items: center; margin-top: 8px; font-size: 10.5px; flex: 0 0 auto;
 .auto-page .ap-words-label { font-size: 8.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; display: block; margin-bottom: 2px; color: #333; }
 .auto-page .ap-qr-cell { text-align: right; }
 .auto-page .ap-qr-cell svg { width: 95px; height: 95px; display: block; margin-left: auto; }
+.auto-page .ap-qr-mini svg { width: 72px; height: 72px; display: block; }
 .auto-page .ap-qr-url { font-size: 7.5px; word-break: break-all; margin-top: 2px; color: #333; max-width: 130px; }
 .auto-page .ap-notes {
 font-size: 9.5px; line-height: 1.4; padding: 5px 8px;
@@ -3195,6 +3196,18 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         </div>
         <div class="ap-qr-cell">${printQRSVG(url, 100)}</div>
       </div>`;
+      /* compact version (totals on the right, QR on the left): used when the normal stacked block does not fit under the
+         last rows, so the totals can stay on the same page instead of leaving a blank gap and moving to a new page */
+      const lastTrim = (cfg.last || '').trim();
+      if (lastTrim.indexOf('<table class="ap-totals"') === 0 && lastTrim.slice(-8) === '</table>' && (lastTrim.match(/<table/g) || []).length === 1) {
+        cfg.lastCompact = `<div style="display:flex;gap:14px;align-items:flex-end;justify-content:space-between;margin-top:8px">
+          <div style="flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px">
+            <div class="ap-qr-mini" style="flex:none">${printQRSVG(url, 72)}</div>
+            <div style="min-width:0"><span class="ap-words-label">Scan to view this report online</span><em style="font-style:normal;font-size:8px;color:#57606a;word-break:break-all;">${escapeHtml(url)}</em></div>
+          </div>
+          <div style="flex:0 0 auto;width:min(320px,52%)">${lastTrim}</div>
+        </div>`;
+      }
       cfg.last = (cfg.last || '') + footerQR;
 
       const refMeta = (cfg.meta || []).find(m => m && m[0] === 'Ref');
@@ -3251,7 +3264,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
             <tbody>${rows}</tbody>
           </table>
         </div>
-        ${last ? (cfg.last || '') : `<div class="ap-notes center">Continued on next page — totals appear on the final page.</div>`}
+        ${last ? (last === 'c' && cfg.lastCompact ? cfg.lastCompact : (cfg.last || '')) : `<div class="ap-notes center">Continued on next page — totals appear on the final page.</div>`}
         ${last && cfg.savings ? `<div class="ap-savings">${cfg.savings}</div>` : ''}
         <div class="ap-footer"><strong>Thank you for your business.</strong><br>${cfg.footer || 'Computer-generated document. No signature required.'}</div>
       </div></div>`;
@@ -3284,6 +3297,9 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         const pageNo = specs.length + 1;
         if (r <= 0 || printFits(printPageHTML(cfg, i, r, true, pageNo, 99))) {
           specs.push([i, Math.max(r, 0), true]); break;
+        }
+        if (cfg.lastCompact && printFits(printPageHTML(cfg, i, r, 'c', pageNo, 99))) {
+          specs.push([i, r, 'c']); break;   /* the compact totals block fits here: no blank gap, no extra page */
         }
         let n = 1;
         while (n < r && printFits(printPageHTML(cfg, i, n + 1, false, pageNo, 99))) n++;
@@ -4965,6 +4981,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       return (rows || []).map(function (r) {
         const t = r.Timestamp ? new Date(r.Timestamp).getTime() : NaN;
         return {
+          sl: Number(r.SL != null ? r.SL : (r.Sl != null ? r.Sl : r.sl)) || 0,   /* serial number kept in the sheet's SL column */
           customerId: r.CustomerID,
           customerName: r.CustomerName || 'Unnamed',
           customerPhone: r.CustomerPhone || '',
@@ -5095,7 +5112,9 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
             <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn btn-outline btn-sm" id="txnOpenSheetBtn"><i class="fas fa-external-link-alt"></i> Open in Google Sheets</button>
               <button type="button" class="btn btn-outline btn-sm" id="txnReloadSheetBtn"><i class="fas fa-sync-alt"></i> Reload Preview</button>
+              <button type="button" class="btn btn-outline btn-sm" id="txnPopupSheetBtn" title="Open the live sheet in its own window that refreshes by itself"><i class="fas fa-window-restore"></i> Live Sheet Window</button>
               <button type="button" class="btn btn-outline btn-sm" id="txnUploadLocalBtn"><i class="fas fa-cloud-upload-alt"></i> Upload All Local Transactions</button>
+              <button type="button" class="btn btn-outline btn-sm" id="txnFixSLBtn" title="Make sure the sheet has an SL column and number every row 1, 2, 3..."><i class="fas fa-list-ol"></i> Fix SL numbers</button>
             </div>
           </div>
         </div>
@@ -5171,7 +5190,20 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         if (f) f.src = TXN_SHEET_PREVIEW_URL + '&_=' + Date.now();
         showToast('Sheet preview reloaded.', 'info');
       });
+      document.getElementById('txnPopupSheetBtn').addEventListener('click', openTxnSheetPopup);
       document.getElementById('txnUploadLocalBtn').addEventListener('click', uploadAllLocalTxnsToSheet);
+      document.getElementById('txnFixSLBtn').addEventListener('click', async () => {
+        if (!rgceRequireLogin() || !txnApiConfigured()) return;
+        const b = document.getElementById('txnFixSLBtn'); b.disabled = true;
+        try {
+          const res = await fetch(TXN_APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: await rgceAuthBody({ action: 'fixTxnSL', spreadsheetId: TXN_SPREADSHEET_ID }), redirect: 'follow' });
+          const j = JSON.parse(await res.text());
+          if (!j || j.success !== true) throw new Error((j && j.error) || 'Apps Script did not accept fixTxnSL (is the new code deployed?)');
+          await fetchTxnFromSheet(true); renderTxnStats(); renderTxnTable();
+          showToast('✅ SL numbers fixed' + (j.sl ? ' (' + j.sl + ' rows).' : '.'), 'success');
+        } catch (err) { showToast('SL fix failed: ' + err.message, 'error'); }
+        b.disabled = false;
+      });
 
       if (txnRefreshTimer) clearInterval(txnRefreshTimer);
       txnRefreshTimer = setInterval(() => {
@@ -5227,6 +5259,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         const signSym = sign === 'positive' ? '+' : (sign === 'negative' ? '−' : '');
         return `
           <tr>
+            <td>${t.sl || '—'}</td>
             <td>${t.date || '—'}</td>
             <td><strong>${t.customerName}</strong>${t.customerPhone ? `<br><span class="text-muted" style="font-size:11px;">${t.customerPhone}</span>` : ''}</td>
             <td><span class="txn-badge ${cls}">${t.type}</span></td>
@@ -5238,11 +5271,39 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       wrap.innerHTML = sourceNote + `
         <div style="overflow-x:auto;">
           <table class="txn-table">
-            <thead><tr><th>Date &amp; Time</th><th>Customer</th><th>Type</th><th>Amount</th><th>Notes</th></tr></thead>
+            <thead><tr><th>SL</th><th>Date &amp; Time</th><th>Customer</th><th>Type</th><th>Amount</th><th>Notes</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
       `;
+    }
+
+    /* Live sheet in its own popup window: always shows the latest data, with a Refresh button and an auto-refresh switch. */
+    function openTxnSheetPopup() {
+      if (!rgceRequireLogin()) return;
+      const w = window.open('', 'rgceTxnSheet', 'popup=yes,width=1180,height=760,resizable=yes,scrollbars=yes');
+      if (!w) { showToast('The popup was blocked. Please allow popups for this site and try again.', 'warning'); return; }
+      const j = v => JSON.stringify(v).replace(/</g, '\\u003c');
+      w.document.open();
+      w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Transactions - Live Sheet</title>'
+        + '<style>html,body{height:100%;margin:0;font-family:Segoe UI,Arial,sans-serif;background:#f3f5f8;color:#142234}'
+        + 'body{display:flex;flex-direction:column}.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 12px;background:#1f4e79;color:#fff}'
+        + '.bar b{font-size:15px;margin-right:auto}.bar button,.bar a{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:7px;padding:6px 12px;font-size:13px;cursor:pointer;text-decoration:none}'
+        + '.bar button:hover,.bar a:hover{background:rgba(255,255,255,.3)}.bar label{font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer}#st{font-size:12px;opacity:.9}'
+        + 'iframe{flex:1;border:0;width:100%;background:#fff}</style></head><body>'
+        + '<div class="bar"><b>Transactions - Live Sheet</b><span id="st"></span>'
+        + '<label><input type="checkbox" id="auto" checked> Auto refresh (30s)</label>'
+        + '<button id="r" type="button">Refresh now</button><a id="e" target="_blank" rel="noopener">Open in Google Sheets</a></div>'
+        + '<iframe id="f" title="Transactions live sheet"></iframe>'
+        + '<script>var SRC=' + j(TXN_SHEET_PREVIEW_URL) + ',EDIT=' + j(TXN_SHEET_EDIT_URL) + ';'
+        + 'var f=document.getElementById("f"),st=document.getElementById("st"),au=document.getElementById("auto"),t=null;'
+        + 'document.getElementById("e").href=EDIT;'
+        + 'function load(){f.src=SRC+"&_="+Date.now();st.textContent="Updated "+new Date().toLocaleTimeString();}'
+        + 'function arm(){clearInterval(t);if(au.checked)t=setInterval(load,30000);}'
+        + 'document.getElementById("r").onclick=load;au.onchange=arm;load();arm();'
+        + '<\/script></body></html>');
+      w.document.close();
+      try { w.focus(); } catch (e) { }
     }
 
     async function printTransactionStatement() {
@@ -5265,14 +5326,14 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         meta: [['Printed', rgceStamp12()], ['Source', 'Google Sheet (live)'], ['Filter', f.length ? f.join(' · ') : 'All transactions'], ['Records', filtered.length]],
         section: 'Transactions',
         cols: [
-          { h: '#', w: 5, a: 'center' },
+          { h: 'SL', w: 5, a: 'center' },
           { h: 'Date &amp; Time', w: 21 },
           { h: 'Customer', w: 22 },
           { h: 'Type', w: 17 },
           { h: 'Amount', w: 12, a: 'right' },
           { h: 'Notes' }
         ],
-        rows: filtered.map((t, i) => [i + 1, escapeHtml(t.date || '—'), `<strong>${escapeHtml(t.customerName)}</strong>`, escapeHtml(t.type), formatMoneyOrZero(t.amount), escapeHtml(t.note || '')]),
+        rows: filtered.map((t, i) => [t.sl || (i + 1), escapeHtml(t.date || '—'), `<strong>${escapeHtml(t.customerName)}</strong>`, escapeHtml(t.type), formatMoneyOrZero(t.amount), escapeHtml(t.note || '')]),
         emptyText: 'No transactions match.',
         last: `<table class="ap-totals"><tr><td>Total Transactions</td><td>${filtered.length}</td></tr><tr><td>Payments Received</td><td>${formatMoneyOrZero(sum('receive'))}</td></tr><tr><td>Due Added</td><td>${formatMoneyOrZero(sum('due added'))}</td></tr><tr><td>Adjustments</td><td>${formatMoneyOrZero(sum('adjust'))}</td></tr></table>`
       };
@@ -9400,7 +9461,7 @@ background: var(--panel-alt); color: var(--text); font-family: inherit; font-siz
     <div class="fbm-panel">
       <div class="fbm-head">
         <div class="fbm-title"><i class="fas fa-satellite-dish"></i> Firebase Monitor <small>Activity Log · Storage · Risks</small></div>
-        <div><button type="button" data-fbm="refresh" title="Recalculate"><i class="fas fa-rotate"></i></button><button type="button" data-fbm="close" title="Close"><i class="fas fa-xmark"></i></button></div>
+        <div><span id="fbmRefAt" style="font-size:11px;opacity:.85;margin-right:4px"></span><button type="button" data-fbm="refresh" title="Refresh"><i class="fas fa-rotate"></i></button><button type="button" data-fbm="close" title="Close"><i class="fas fa-xmark"></i></button></div>
       </div>
       <div class="fbm-tabs" id="fbmTabs">
         <button type="button" data-fbm-tab="overview" class="active"><i class="fas fa-gauge-high"></i> Overview</button>
@@ -10017,6 +10078,25 @@ background: var(--panel-alt); color: var(--text); font-family: inherit; font-siz
     }
     function exportJSON() { download('RGCE_ActivityLog_' + stamp() + '.json', 'application/json', JSON.stringify(filtered(), null, 2)); }
 
+    /* ---------- refresh button: re-reads the live data, not just a redraw ---------- */
+    function refreshMonitor(btn) {
+      if (UI.refreshing) return;
+      UI.refreshing = true;
+      var ic = btn.querySelector('i'), at = $('#fbmRefAt');
+      btn.disabled = true; if (ic) ic.classList.add('fa-spin'); if (at) at.textContent = 'Refreshing…';
+      var online = navigator.onLine, jobs = [];
+      if (online && S.user && S.fb) {
+        jobs.push(flush());                                                                   /* upload waiting log events */
+        if (S.fb.getDoc && S.fb.doc) jobs.push(Promise.resolve().then(function () { return S.fb.getDoc(S.fb.doc(S.fb.db, 'shops', S.user.uid)); }));   /* re-read main data size */
+        if (S.cloudLoadedAt) jobs.push(loadCloudLog());                                       /* reload the cloud log if it was loaded before */
+      }
+      Promise.all(jobs.map(function (p) { return Promise.resolve(p).catch(function () { }); })).then(function () {
+        UI.refreshing = false; btn.disabled = false; if (ic) ic.classList.remove('fa-spin');
+        render(); if (UI.tab === 'storage') fillQuota(); updateBadge();
+        var at2 = $('#fbmRefAt'); if (at2) at2.textContent = online ? ('Updated ' + fmtTime(Date.now())) : 'Offline: this device only';
+      });
+    }
+
     /* ---------- panel events ---------- */
     function bindPanel() {
       var ov = $('#fbmOverlay');
@@ -10026,7 +10106,7 @@ background: var(--panel-alt); color: var(--text); font-family: inherit; font-siz
         var a = e.target.closest('[data-fbm]'); if (!a) return;
         var act = a.getAttribute('data-fbm');
         if (act === 'close') closePanel();
-        else if (act === 'refresh') { render(); if (UI.tab === 'storage') fillQuota(); }
+        else if (act === 'refresh') refreshMonitor(a);
         else if (act === 'more') { UI.shown += 100; render(); }
         else if (act === 'csv') exportCSV();
         else if (act === 'json') exportJSON();
