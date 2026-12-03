@@ -5278,21 +5278,14 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       `;
     }
 
-    /* Live sheet in its own popup window: the popup opens the connected transaction Google Sheet directly
-       (real Google address, no "about:blank"), same live view as the "Live Sheet" tab. The app reloads it
-       every 30 seconds while the window is open so new rows appear. Pressing the button again reloads the same window. */
-    var txnPopupTimer = null;
-    function txnPopupSrc() { return TXN_SHEET_PREVIEW_URL + '&_=' + Date.now(); }
+    /* Live sheet in its own popup window. The popup is the small page sheet-live.html (same GitHub folder as
+       index.html): a real address, a Refresh icon, and the connected transaction Google Sheet filling the window.
+       It also refreshes itself every 30 seconds. Pressing the button again focuses and reloads the same window. */
     function openTxnSheetPopup() {
       if (!rgceRequireLogin()) return;
-      const w = window.open(txnPopupSrc(), 'rgceTxnSheet', 'popup=yes,width=1250,height=800,resizable=yes,scrollbars=yes');
+      const w = window.open((window.__APP_BASE || '') + 'sheet-live.html', 'rgceTxnSheet', 'popup=yes,width=1250,height=800,resizable=yes,scrollbars=yes');
       if (!w) { showToast('The popup was blocked. Please allow popups for this site and try again.', 'warning'); return; }
       try { w.focus(); } catch (e) { }
-      if (txnPopupTimer) clearInterval(txnPopupTimer);
-      txnPopupTimer = setInterval(() => {
-        if (!w || w.closed) { clearInterval(txnPopupTimer); txnPopupTimer = null; return; }
-        try { w.location.replace(txnPopupSrc()); } catch (e) { }
-      }, 30000);
     }
 
     async function printTransactionStatement() {
