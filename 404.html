@@ -4,6 +4,31 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script>
+/* Live sheet popup: when this address is opened as  ?live=txnsheet  (by the "Live Sheet Window" button), the app stops
+   loading and this page shows only the Google Sheet with a Refresh button and an auto-refresh switch. */
+(function () {
+  if (location.search.indexOf('live=txnsheet') < 0) return;
+  var cfg = null; try { cfg = JSON.parse(localStorage.getItem('rgce_txn_live') || 'null'); } catch (e) {}
+  var ok = cfg && typeof cfg.src === 'string' && cfg.src.indexOf('https://docs.google.com/') === 0 && typeof cfg.edit === 'string' && cfg.edit.indexOf('https://docs.google.com/') === 0;
+  function j(v) { return JSON.stringify(v).replace(/</g, '\\u003c'); }
+  var css = 'html,body{height:100%;margin:0;font-family:Segoe UI,Arial,sans-serif;background:#f3f5f8;color:#142234}body{display:flex;flex-direction:column}'
+    + '.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 12px;background:#1f4e79;color:#fff}.bar b{font-size:15px;margin-right:auto}'
+    + '.bar button,.bar a{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:7px;padding:6px 12px;font-size:13px;cursor:pointer;text-decoration:none}'
+    + '.bar button:hover,.bar a:hover{background:rgba(255,255,255,.3)}.bar label{font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer}#st{font-size:12px;opacity:.9}'
+    + 'iframe{flex:1;border:0;width:100%;background:#fff}.msg{padding:30px;font-size:15px}';
+  var page = ok
+    ? '<div class="bar"><b>Transactions - Live Sheet</b><span id="st"></span><label><input type="checkbox" id="auto" checked> Auto refresh (30s)</label>'
+      + '<button id="r" type="button">Refresh now</button><a id="e" target="_blank" rel="noopener">Open in Google Sheets</a></div><iframe id="f" title="Transactions live sheet"></iframe>'
+      + '<script>var SRC=' + j(cfg.src) + ',EDIT=' + j(cfg.edit) + ';var f=document.getElementById("f"),st=document.getElementById("st"),au=document.getElementById("auto"),t=null;'
+      + 'document.getElementById("e").href=EDIT;function load(){f.src=SRC+"&_="+Date.now();st.textContent="Updated "+new Date().toLocaleTimeString();}'
+      + 'function arm(){clearInterval(t);if(au.checked)t=setInterval(load,30000);}document.getElementById("r").onclick=load;au.onchange=arm;load();arm();<\/script>'
+    : '<div class="msg">Please open this window from the app: Transaction Tracking &rarr; Live Sheet Window.</div>';
+  var html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Transactions - Live Sheet</title><style>' + css + '</style></head><body>' + page + '</body></html>';
+  try { window.stop(); } catch (e) {}        /* stop the app from loading in this window */
+  setTimeout(function () { document.open(); document.write(html); document.close(); }, 0);
+})();
+</script>
+<script>
   /* ===== Clean-URL support (GitHub Pages) ===== */
   (function (l) {
     // GitHub repo folder is detected automatically from the address (works for /hub/, /sites/, any repo name).
@@ -5278,31 +5303,13 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       `;
     }
 
-    /* Live sheet in its own popup window: always shows the latest data, with a Refresh button and an auto-refresh switch. */
+    /* Live sheet in its own popup window, opened on this app's own address (?live=txnsheet).
+       The page itself is built by the small script at the top of <head>. */
     function openTxnSheetPopup() {
       if (!rgceRequireLogin()) return;
-      const w = window.open('', 'rgceTxnSheet', 'popup=yes,width=1180,height=760,resizable=yes,scrollbars=yes');
+      try { localStorage.setItem('rgce_txn_live', JSON.stringify({ src: TXN_SHEET_PREVIEW_URL, edit: TXN_SHEET_EDIT_URL })); } catch (e) { }
+      const w = window.open(location.pathname + '?live=txnsheet', 'rgceTxnSheet', 'popup=yes,width=1180,height=760,resizable=yes,scrollbars=yes');
       if (!w) { showToast('The popup was blocked. Please allow popups for this site and try again.', 'warning'); return; }
-      const j = v => JSON.stringify(v).replace(/</g, '\\u003c');
-      w.document.open();
-      w.document.write('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Transactions - Live Sheet</title>'
-        + '<style>html,body{height:100%;margin:0;font-family:Segoe UI,Arial,sans-serif;background:#f3f5f8;color:#142234}'
-        + 'body{display:flex;flex-direction:column}.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 12px;background:#1f4e79;color:#fff}'
-        + '.bar b{font-size:15px;margin-right:auto}.bar button,.bar a{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:7px;padding:6px 12px;font-size:13px;cursor:pointer;text-decoration:none}'
-        + '.bar button:hover,.bar a:hover{background:rgba(255,255,255,.3)}.bar label{font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer}#st{font-size:12px;opacity:.9}'
-        + 'iframe{flex:1;border:0;width:100%;background:#fff}</style></head><body>'
-        + '<div class="bar"><b>Transactions - Live Sheet</b><span id="st"></span>'
-        + '<label><input type="checkbox" id="auto" checked> Auto refresh (30s)</label>'
-        + '<button id="r" type="button">Refresh now</button><a id="e" target="_blank" rel="noopener">Open in Google Sheets</a></div>'
-        + '<iframe id="f" title="Transactions live sheet"></iframe>'
-        + '<script>var SRC=' + j(TXN_SHEET_PREVIEW_URL) + ',EDIT=' + j(TXN_SHEET_EDIT_URL) + ';'
-        + 'var f=document.getElementById("f"),st=document.getElementById("st"),au=document.getElementById("auto"),t=null;'
-        + 'document.getElementById("e").href=EDIT;'
-        + 'function load(){f.src=SRC+"&_="+Date.now();st.textContent="Updated "+new Date().toLocaleTimeString();}'
-        + 'function arm(){clearInterval(t);if(au.checked)t=setInterval(load,30000);}'
-        + 'document.getElementById("r").onclick=load;au.onchange=arm;load();arm();'
-        + '<\/script></body></html>');
-      w.document.close();
       try { w.focus(); } catch (e) { }
     }
 
