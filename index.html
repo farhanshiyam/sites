@@ -4,31 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script>
-/* Live sheet popup: when this address is opened as  ?live=txnsheet  (by the "Live Sheet Window" button), the app stops
-   loading and this page shows only the Google Sheet with a Refresh button and an auto-refresh switch. */
-(function () {
-  if (location.search.indexOf('live=txnsheet') < 0) return;
-  var cfg = null; try { cfg = JSON.parse(localStorage.getItem('rgce_txn_live') || 'null'); } catch (e) {}
-  var ok = cfg && typeof cfg.src === 'string' && cfg.src.indexOf('https://docs.google.com/') === 0 && typeof cfg.edit === 'string' && cfg.edit.indexOf('https://docs.google.com/') === 0;
-  function j(v) { return JSON.stringify(v).replace(/</g, '\\u003c'); }
-  var css = 'html,body{height:100%;margin:0;font-family:Segoe UI,Arial,sans-serif;background:#f3f5f8;color:#142234}body{display:flex;flex-direction:column}'
-    + '.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 12px;background:#1f4e79;color:#fff}.bar b{font-size:15px;margin-right:auto}'
-    + '.bar button,.bar a{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:7px;padding:6px 12px;font-size:13px;cursor:pointer;text-decoration:none}'
-    + '.bar button:hover,.bar a:hover{background:rgba(255,255,255,.3)}.bar label{font-size:13px;display:flex;align-items:center;gap:5px;cursor:pointer}#st{font-size:12px;opacity:.9}'
-    + 'iframe{flex:1;border:0;width:100%;background:#fff}.msg{padding:30px;font-size:15px}';
-  var page = ok
-    ? '<div class="bar"><b>Transactions - Live Sheet</b><span id="st"></span><label><input type="checkbox" id="auto" checked> Auto refresh (30s)</label>'
-      + '<button id="r" type="button">Refresh now</button><a id="e" target="_blank" rel="noopener">Open in Google Sheets</a></div><iframe id="f" title="Transactions live sheet"></iframe>'
-      + '<script>var SRC=' + j(cfg.src) + ',EDIT=' + j(cfg.edit) + ';var f=document.getElementById("f"),st=document.getElementById("st"),au=document.getElementById("auto"),t=null;'
-      + 'document.getElementById("e").href=EDIT;function load(){f.src=SRC+"&_="+Date.now();st.textContent="Updated "+new Date().toLocaleTimeString();}'
-      + 'function arm(){clearInterval(t);if(au.checked)t=setInterval(load,30000);}document.getElementById("r").onclick=load;au.onchange=arm;load();arm();<\/script>'
-    : '<div class="msg">Please open this window from the app: Transaction Tracking &rarr; Live Sheet Window.</div>';
-  var html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Transactions - Live Sheet</title><style>' + css + '</style></head><body>' + page + '</body></html>';
-  try { window.stop(); } catch (e) {}        /* stop the app from loading in this window */
-  setTimeout(function () { document.open(); document.write(html); document.close(); }, 0);
-})();
-</script>
-<script>
   /* ===== Clean-URL support (GitHub Pages) ===== */
   (function (l) {
     // GitHub repo folder is detected automatically from the address (works for /hub/, /sites/, any repo name).
@@ -5303,14 +5278,101 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       `;
     }
 
-    /* Live sheet in its own popup window, opened on this app's own address (?live=txnsheet).
-       The page itself is built by the small script at the top of <head>. */
+    /* Live sheet in its own popup window.
+       The popup is drawn by this app from the live Google Sheet data (same secure Apps Script feed the app uses),
+       so it never shows a blank Google page. It refreshes itself every 15 seconds while the window is open. */
+    var txnPopupTimer = null;
+    function txnPopupShell() {
+      return '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+        + '<title>RGCE Transactions – Live Sheet</title><style>'
+        + 'body{margin:0;font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:#f4f6f9;color:#1b2430}'
+        + '.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;background:#1f4e79;color:#fff}'
+        + '.bar h1{font-size:15px;margin:0;flex:1}.bar .st{font-size:12px;opacity:.9}'
+        + '.bar button,.bar a{font:inherit;font-size:12px;padding:5px 10px;border-radius:5px;border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;cursor:pointer;text-decoration:none}'
+        + '.bar button:hover,.bar a:hover{background:rgba(255,255,255,.15)}'
+        + '.stats{display:flex;flex-wrap:wrap;gap:10px;padding:10px 14px}'
+        + '.card{flex:1 1 150px;background:#fff;border:1px solid #d9dee5;border-radius:6px;padding:8px 12px}'
+        + '.card small{display:block;color:#5b6674;font-size:11px}.card b{font-size:17px}'
+        + '.wrap{padding:0 14px 14px;overflow-x:auto}'
+        + 'table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d9dee5}'
+        + 'th,td{padding:7px 9px;border-bottom:1px solid #e6e9ee;text-align:left;vertical-align:top}'
+        + 'th{position:sticky;top:44px;background:#eaf0f7;font-size:12px;white-space:nowrap}'
+        + 'td.amt{text-align:right;font-weight:600;white-space:nowrap}'
+        + '.pos{color:#15803d}.neg{color:#b91c1c}'
+        + '.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;background:#e5e7eb;white-space:nowrap}'
+        + '.badge.received{background:#dcfce7;color:#166534}.badge.due-added{background:#fee2e2;color:#991b1b}.badge.adjustment{background:#fef3c7;color:#92400e}.badge.edit{background:#dbeafe;color:#1e40af}'
+        + '.msg{padding:30px;text-align:center;color:#5b6674}.err{color:#b91c1c}'
+        + '</style></head><body>'
+        + '<div class="bar"><h1>🔴 RGCE Transactions – Live Sheet</h1><span class="st" id="st">Loading…</span>'
+        + '<button id="rf" type="button">⟳ Refresh</button><a href="' + TXN_SHEET_EDIT_URL + '" target="_blank" rel="noopener">Open in Google Sheets</a></div>'
+        + '<div class="stats" id="stats"></div><div class="wrap" id="tbl"><div class="msg">Loading live data from the sheet…</div></div>'
+        + '</body></html>';
+    }
+    async function txnPopupRefresh(w, manual) {
+      if (!w || w.closed) { if (txnPopupTimer) { clearInterval(txnPopupTimer); txnPopupTimer = null; } return; }
+      const d = w.document, $ = id => d.getElementById(id);
+      if (!$('tbl')) return;
+      if ($('st')) $('st').textContent = 'Updating…';
+      let rows = null;
+      try {
+        const res = await fetch(TXN_APPS_SCRIPT_URL, {
+          method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: await rgceAuthBody({ action: 'getTxnData', spreadsheetId: TXN_SPREADSHEET_ID }), redirect: 'follow'
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const json = JSON.parse(await res.text());
+        if (!json.success || !Array.isArray(json.data)) throw new Error(json.error || 'Invalid data');
+        rows = txnNormalizeRows(json.data);
+      } catch (err) {
+        if (w.closed) return;
+        if ($('st')) $('st').textContent = 'Offline – retrying';
+        if (!txnPopupLoaded) $('tbl').innerHTML = '<div class="msg err">Could not load the sheet: ' + escapeHtml(err.message) + '<br>It will retry automatically.</div>';
+        return;
+      }
+      if (w.closed) return;
+      txnPopupLoaded = true;
+      let rec = 0, due = 0, adj = 0;
+      rows.forEach(t => { const c = txnTypeClass(t.type); if (c === 'received') rec += t.amount; else if (c === 'due-added') due += t.amount; else if (c === 'adjustment') adj += t.amount; });
+      $('stats').innerHTML =
+        '<div class="card"><small>Total Transactions</small><b>' + rows.length + '</b></div>' +
+        '<div class="card"><small>Payments Received</small><b class="pos">' + formatMoneyOrZero(rec) + '</b></div>' +
+        '<div class="card"><small>Due Added</small><b class="neg">' + formatMoneyOrZero(due) + '</b></div>' +
+        '<div class="card"><small>Adjustments</small><b>' + formatMoneyOrZero(adj) + '</b></div>';
+      if (!rows.length) {
+        $('tbl').innerHTML = '<div class="msg">The sheet has no transactions yet.</div>';
+      } else {
+        $('tbl').innerHTML = '<table><thead><tr><th>SL</th><th>Date &amp; Time</th><th>Customer</th><th>Type</th><th>Amount</th><th>Notes</th></tr></thead><tbody>' +
+          rows.map(t => {
+            const cls = txnTypeClass(t.type), sg = txnAmountSign(t.type), sym = sg === 'positive' ? '+' : (sg === 'negative' ? '−' : '');
+            return '<tr><td>' + (t.sl || '—') + '</td><td>' + escapeHtml(t.date || '—') + '</td><td><strong>' + escapeHtml(t.customerName) + '</strong>' +
+              (t.customerPhone ? '<br><span style="color:#5b6674;font-size:11px">' + escapeHtml(t.customerPhone) + '</span>' : '') + '</td>' +
+              '<td><span class="badge ' + cls + '">' + escapeHtml(t.type) + '</span></td>' +
+              '<td class="amt ' + (sg === 'positive' ? 'pos' : sg === 'negative' ? 'neg' : '') + '">' + sym + formatMoneyOrZero(t.amount) + '</td>' +
+              '<td>' + escapeHtml(t.note || '—') + '</td></tr>';
+          }).join('') + '</tbody></table>';
+      }
+      if ($('st')) $('st').textContent = 'Updated ' + rgceStamp12(Date.now()) + ' · auto-refresh 15s';
+    }
+    var txnPopupLoaded = false;
     function openTxnSheetPopup() {
       if (!rgceRequireLogin()) return;
-      try { localStorage.setItem('rgce_txn_live', JSON.stringify({ src: TXN_SHEET_PREVIEW_URL, edit: TXN_SHEET_EDIT_URL })); } catch (e) { }
-      const w = window.open(location.pathname + '?live=txnsheet', 'rgceTxnSheet', 'popup=yes,width=1180,height=760,resizable=yes,scrollbars=yes');
+      if (!txnApiConfigured()) { showToast('Transaction sheet not configured.', 'error'); return; }
+      const w = window.open('', 'rgceTxnSheet', 'popup=yes,width=1250,height=800,resizable=yes,scrollbars=yes');
       if (!w) { showToast('The popup was blocked. Please allow popups for this site and try again.', 'warning'); return; }
-      try { w.focus(); } catch (e) { }
+      try {
+        w.document.open(); w.document.write(txnPopupShell()); w.document.close();
+        txnPopupLoaded = false;
+        const rf = w.document.getElementById('rf');
+        if (rf) rf.addEventListener('click', () => txnPopupRefresh(w, true));
+        w.focus();
+      } catch (e) {
+        /* popup could not be written to: fall back to the Google Sheet page itself */
+        try { w.location.href = TXN_SHEET_EDIT_URL; } catch (e2) {}
+        return;
+      }
+      txnPopupRefresh(w);
+      if (txnPopupTimer) clearInterval(txnPopupTimer);
+      txnPopupTimer = setInterval(() => txnPopupRefresh(w), 15000);
     }
 
     async function printTransactionStatement() {
