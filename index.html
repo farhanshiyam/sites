@@ -4677,6 +4677,8 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           redirect: 'follow'
         });
         if (!response.ok) throw new Error('HTTP ' + response.status);
+        let _sj; try { _sj = JSON.parse(await response.text()); } catch (e) { throw new Error('Sheet returned invalid response'); }
+        if (!_sj.success) throw new Error(_sj.error || 'Sheet update failed');
         const now = new Date();
         localStorage.setItem(LAST_SYNC_KEY, now.toISOString());
         lastSyncTime = now;
@@ -8467,8 +8469,9 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       const lastPull = localStorage.getItem(LAST_PULL_KEY);
       const lastPullText = lastPull ? new Date(lastPull).toLocaleString() : 'Never';
       const body = `
-        <div style="margin-bottom:14px;">
-          <iframe src="${SHEET_PREVIEW_URL}" style="width:100%;height:300px;border:1px solid var(--border);border-radius:4px;" title="Google Sheets Preview"></iframe>
+        <div style="margin-bottom:14px;position:relative;">
+          <iframe id="sheetPreviewFrame" src="${SHEET_PREVIEW_URL}" style="width:100%;height:300px;border:1px solid var(--border);border-radius:4px;" title="Google Sheets Preview"></iframe>
+          <button type="button" id="sheetPreviewRefreshBtn" title="Refresh sheet preview" aria-label="Refresh sheet preview" style="position:absolute;top:8px;right:26px;width:34px;height:34px;border-radius:50%;border:1px solid #cbd5e1;background:#fff;color:#1f4e79;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;font-size:15px;"><i class="fas fa-sync-alt"></i></button>
         </div>
         <div class="info-box">
           <strong>Auto-sync (app → sheet):</strong> Last sync: <span id="lastSyncText">${lastSyncTime ? lastSyncTime.toLocaleString() : 'Never'}</span>
@@ -8488,8 +8491,21 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       `;
       openModal('Google Sheets Sync', body, '<button class="btn" id="closeSheetPanelBtn">Close</button>', true);
       document.getElementById('closeSheetPanelBtn').addEventListener('click', closeModal);
+      const refreshSheetPreview = () => {
+        const fr = document.getElementById('sheetPreviewFrame');
+        const btn = document.getElementById('sheetPreviewRefreshBtn');
+        if (!fr) return;
+        const sep = SHEET_PREVIEW_URL.indexOf('?') >= 0 ? '&' : '?';
+        fr.src = SHEET_PREVIEW_URL + sep + '_r=' + Date.now();
+        if (btn) {
+          const ic = btn.querySelector('i');
+          if (ic) { ic.style.transition = 'transform .6s'; ic.style.transform = 'rotate(360deg)'; setTimeout(() => { ic.style.transition = 'none'; ic.style.transform = 'none'; }, 650); }
+        }
+      };
+      document.getElementById('sheetPreviewRefreshBtn').addEventListener('click', refreshSheetPreview);
       document.getElementById('syncNowBtn').addEventListener('click', async () => {
         const synced = await syncConfirmedCustomersToSheet(customers);
+        if (synced) setTimeout(refreshSheetPreview, 1500);
         showToast(synced ? `✅ ${customers.length} customers synced to Google Sheets` : 'Google Sheets sync failed or local changes still need cloud sync.', synced ? 'success' : 'warning');
       });
       document.getElementById('pullFromSheetBtn').addEventListener('click', () => { pullFromGoogleSheets(false); });
