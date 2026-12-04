@@ -726,7 +726,7 @@ border-bottom: 2px solid var(--border); letter-spacing: 0.4px; white-space: nowr
 .txn-amount.neutral { color: var(--muted); }
 .txn-empty { text-align: center; padding: 40px 20px; color: var(--muted); font-size: 14px; }
 .txn-empty i { font-size: 32px; color: var(--border-strong); margin-bottom: 10px; display: block; pointer-events: none; }
-.txn-sheet-frame { width: 100%; height: 520px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-alt); }
+.txn-sheet-frame { width: 100%; height: clamp(200px, calc(90vh - 390px), 640px); min-height: 180px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel-alt); }
 .txn-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .pagination-row {
 display: flex; justify-content: space-between; align-items: center;
@@ -5112,7 +5112,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
             <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" class="btn btn-outline btn-sm" id="txnOpenSheetBtn"><i class="fas fa-external-link-alt"></i> Open in Google Sheets</button>
               <button type="button" class="btn btn-outline btn-sm" id="txnReloadSheetBtn"><i class="fas fa-sync-alt"></i> Reload Preview</button>
-              <button type="button" class="btn btn-outline btn-sm" id="txnPopupSheetBtn" title="Open the live sheet in its own window that refreshes by itself"><i class="fas fa-window-restore"></i> Live Sheet Window</button>
+              <button type="button" class="btn btn-outline btn-sm" id="txnPopupSheetBtn" title="Open the live sheet in a full-screen window"><i class="fas fa-expand"></i> Fullscreen</button>
               <button type="button" class="btn btn-outline btn-sm" id="txnUploadLocalBtn"><i class="fas fa-cloud-upload-alt"></i> Upload All Local Transactions</button>
               <button type="button" class="btn btn-outline btn-sm" id="txnFixSLBtn" title="Make sure the sheet has an SL column and number every row 1, 2, 3..."><i class="fas fa-list-ol"></i> Fix SL numbers</button>
             </div>
@@ -5143,6 +5143,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           if (id === 'sheet') {
             if (!currentUser) { rgceRequireLogin(); }
             else { const f = document.getElementById('txnSheetFrame'); if (f && f.getAttribute('src') === 'about:blank') f.src = TXN_SHEET_PREVIEW_URL; }
+            fitTxnSheetFrame();
           }
         });
       });
@@ -5278,12 +5279,25 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       `;
     }
 
-    /* Live sheet in its own popup window. The popup is the small page sheet-live.html (same GitHub folder as
-       index.html): a real address, a Refresh icon, and the connected transaction Google Sheet filling the window.
-       It also refreshes itself every 30 seconds. Pressing the button again focuses and reloads the same window. */
+    /* Fullscreen button: opens sheet-live.html (same GitHub folder as index.html) in a window as large as the screen:
+       a real address, a Refresh icon, and the connected transaction Google Sheet filling the window.
+       Pressing the button again focuses and reloads the same window. */
+    /* The sheet preview takes exactly the room that is left in the window, so the button row under it is always
+       visible without scrolling the modal. Runs when the Live Sheet tab opens and when the window is resized. */
+    function fitTxnSheetFrame() {
+      const f = document.getElementById('txnSheetFrame');
+      if (!f || !f.offsetParent) return;
+      const box = f.closest('.modal-box'); if (!box) return;
+      const overhead = box.scrollHeight - f.offsetHeight;                 /* everything in the modal except the sheet */
+      const room = Math.floor(window.innerHeight * 0.9 - overhead) - 6;   /* the modal may use 90% of the window height */
+      f.style.height = Math.max(180, Math.min(room, 760)) + 'px';
+    }
+    window.addEventListener('resize', fitTxnSheetFrame);
+
     function openTxnSheetPopup() {
       if (!rgceRequireLogin()) return;
-      const w = window.open((window.__APP_BASE || '') + 'sheet-live.html', 'rgceTxnSheet', 'popup=yes,width=1250,height=800,resizable=yes,scrollbars=yes');
+      const sw = (window.screen && screen.availWidth) || 1280, sh = (window.screen && screen.availHeight) || 800;
+      const w = window.open((window.__APP_BASE || '') + 'sheet-live.html', 'rgceTxnSheet', 'popup=yes,width=' + sw + ',height=' + sh + ',left=0,top=0,resizable=yes,scrollbars=yes');
       if (!w) { showToast('The popup was blocked. Please allow popups for this site and try again.', 'warning'); return; }
       try { w.focus(); } catch (e) { }
     }
