@@ -11,9 +11,20 @@
   .bar .s { font-size: 11px; opacity: .85; white-space: nowrap; }
   .bar button, .bar a { width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,.55); border-radius: 6px; background: transparent; color: #fff; cursor: pointer; text-decoration: none; font-size: 16px; line-height: 1; }
   .bar button:hover, .bar a:hover { background: rgba(255,255,255,.18); }
+  .bar #rf { width: 34px; height: 34px; font-size: 19px; background: rgba(255,255,255,.2); border-color: #fff; }
+  .bar #rf:hover { background: rgba(255,255,255,.34); }
+  .bar button.tg.corner { width: 26px; height: 26px; margin-left: 4px; }
+  .bar button.tg svg { width: 15px; height: 15px; display: block; }
+  .bar button.tg.on { background: rgba(255,255,255,.28); border-color: #fff; }
+  .bar button.tg:not(.on) { opacity: .7; }
+  .bar button.tg .sl { display: none; }
+  .bar button.tg:not(.on) .sl { display: inline; }
   .spin { animation: sp .7s linear; }
   @keyframes sp { to { transform: rotate(360deg); } }
-  iframe { display: block; width: 100%; height: calc(100% - 40px); border: 0; }
+  iframe { display: block; width: 100%; height: calc(100% - 40px - 22px); border: 0; }
+  .pw { height: 22px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #f1f4f8; border-top: 1px solid #dde3ea; color: #57606a; font-size: 11px; }
+  .pw a { color: #1f4e79; font-weight: 700; text-decoration: none; margin-left: 4px; }
+  .pw a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -22,29 +33,49 @@
   <span class="s" id="st"></span>
   <button type="button" id="rf" title="Refresh" aria-label="Refresh"><span id="ic">&#8635;</span></button>
   <a id="op" href="#" target="_blank" rel="noopener" title="Open in Google Sheets" aria-label="Open in Google Sheets">&#8599;</a>
+  <button type="button" class="tg corner" id="au" title="Auto refresh: ON (click to turn off)" aria-label="Auto refresh" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/><path class="sl" d="M3.5 3.5l17 17"/></svg></button>
 </div>
 <iframe id="f" title="RGCE Transactions Live Sheet"></iframe>
+<div class="pw">Powered by <a id="pwl" href="#" target="_blank" rel="noopener" title="Message on WhatsApp">Farhan Tanzid Shiyam</a></div>
 <script>
 (function () {
   var SHEET_ID = "1ZqqRi3j32fdBdT8nQ35OnnFWYNMThfjM_nHB95BSBeQ";
   var PREVIEW = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/preview?rm=minimal&widget=true&headers=false&single=true";
   var EDIT = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/edit";
   var EVERY = 30000;                       /* automatic refresh, in milliseconds */
-  var f = document.getElementById('f'), st = document.getElementById('st'), ic = document.getElementById('ic');
+  var f = document.getElementById('f'), st = document.getElementById('st'), ic = document.getElementById('ic'), au = document.getElementById('au');
+  var auto = true, timer = null, last = '';
+  try { auto = localStorage.getItem('rgce_live_auto') !== '0'; } catch (e) {}   /* remembers your last choice */
   document.getElementById('op').href = EDIT;
+  document.getElementById('pwl').href = 'https://wa.me/' + ['880', '1319', '362189'].join('');   /* WhatsApp link behind the name, number not displayed */
   function stamp() { return new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }); }
+  function status() { st.textContent = (last ? 'Updated ' + last : '') + (auto ? '' : (last ? ' · ' : '') + 'auto refresh off'); }
   function load() {
     f.src = PREVIEW + "&_=" + Date.now();
-    st.textContent = "Updated " + stamp();
+    last = stamp(); status();
   }
   function manual() {
     ic.classList.remove('spin'); void ic.offsetWidth; ic.classList.add('spin');
     load();
   }
+  function arm() {
+    clearInterval(timer); timer = null;
+    if (auto) timer = setInterval(function () { if (!document.hidden) load(); }, EVERY);
+    au.title = 'Auto refresh: ' + (auto ? 'ON (click to turn off)' : 'OFF (click to turn on)');
+    au.classList.toggle('on', auto);
+    au.setAttribute('aria-pressed', auto ? 'true' : 'false');
+    status();
+  }
+  au.addEventListener('click', function () {
+    auto = !auto;
+    try { localStorage.setItem('rgce_live_auto', auto ? '1' : '0'); } catch (e) {}
+    arm();
+    if (auto) load();                      /* switching on shows the latest data straight away */
+  });
   document.getElementById('rf').addEventListener('click', manual);
   document.addEventListener('keydown', function (e) { if (e.key === 'F5' || (e.ctrlKey && e.key.toLowerCase() === 'r')) { e.preventDefault(); manual(); } });
-  setInterval(function () { if (!document.hidden) load(); }, EVERY);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && auto) load(); });
+  arm();
   load();
 })();
 </script>
