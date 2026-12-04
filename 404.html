@@ -3240,7 +3240,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         let headerQR = '';
         if (cfg.qrUrl) {
           const qrSvg = printQRSVG(cfg.qrUrl, 76);
-          headerQR = `<div class="ap-header-qr">${qrSvg}<div class="ap-header-qr-label">${escapeHtml(cfg.qrLabel || 'Scan')}</div></div>`;
+          headerQR = `<div class="ap-header-qr">${qrSvg}${cfg.qrLabel === '' ? '' : `<div class="ap-header-qr-label">${escapeHtml(cfg.qrLabel || 'Scan')}</div>`}</div>`;
         }
         const meta = cfg.meta.map(m => `<div class="ap-meta">${m[0]}: <strong>${escapeHtml(m[1])}</strong></div>`).join('') +
                      (cfg.nopage ? '' : `<div class="ap-meta">Page: <strong>${no} of ${total}</strong></div>`);
@@ -6868,8 +6868,8 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       /* Print Only: just issues (prints) the invoice. Nothing is saved, published or changed. The QR codes carry a short
          plain-text note instead of a link, so scanning one tells the person this is a walk-in invoice with nothing to view. */
       document.getElementById('invPrevPrintOnlyBtn').addEventListener('click', () => {
-        const note = 'Walk-in customer invoice. Nothing saved, nothing to view.';
-        const html = buildInvoicePrintHTML(invoiceObj, generateQRSVG(note, 120), note);
+        const note = 'This is a walk-in customer invoice. It is not saved, so it cannot be viewed online.';
+        const html = buildInvoicePrintHTML(invoiceObj, generateQRSVG(note, 120), note, { noQrLabels: true });   /* no text under the bottom QR; the top QR keeps its "Scan" label */
         triggerPrint(html, makePrintFileName('Invoice', invoiceObj.invoiceNumber));
       });
 
@@ -7286,7 +7286,8 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       }));
     }
 
-    function buildInvoicePrintHTML(inv, qrSvg, publicUrl) {
+    function buildInvoicePrintHTML(inv, qrSvg, publicUrl, opts) {
+      opts = opts || {};
       const items = inv.items || [];
       const bd = invBreakdown(inv);
       const cfg = {
@@ -7322,7 +7323,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           <tr class="grand"><td>Net Payable</td><td>${formatMoneyOrZero(inv.total)}</td></tr>
           <tr><td>Paid</td><td>${formatMoneyOrZero(inv.paid)}</td></tr>
           <tr><td><strong>Due</strong></td><td>${formatMoneyOrZero(inv.due)}</td></tr></table></div>
-          <div class="ap-words"><div><span class="ap-words-label">Amount in Words</span><em>${numberToWords(inv.total)}</em></div><div class="ap-qr-cell">${qrSvg || ''}<div class="ap-qr-url">${escapeHtml(publicUrl || '')}</div></div></div>
+          <div class="ap-words"><div><span class="ap-words-label">Amount in Words</span><em>${numberToWords(inv.total)}</em></div><div class="ap-qr-cell">${qrSvg || ''}${opts.noQrLabels ? '' : `<div class="ap-qr-url">${escapeHtml(publicUrl || '')}</div>`}</div></div>
           ${inv.notes ? `<div class="ap-notes"><strong>Notes:</strong> ${escapeHtml(inv.notes)}</div>` : ''}`
       };
       return printBuild(cfg);
