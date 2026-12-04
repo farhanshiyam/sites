@@ -6780,7 +6780,6 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       const validItems = invoiceWorkingItems.filter(it => (it.name || '').trim() !== '' || (Number(it.price) || 0) > 0);
       if (validItems.length === 0) { showToast('Add at least one item.', 'error'); return null; }
       const totals = getInvoiceTotals();
-      if (!name && totals.due > 0 && !confirm('This is a walk-in invoice (no customer name) with a due of ' + formatMoneyOrZero(totals.due) + '.\nNo customer is linked, so this due cannot be tracked later. Continue?')) return null;
       const invNum = document.getElementById('invNumber').value;
       const dateISO = document.getElementById('invDate').value || todayISO();
       const custName = name ? titleCase(name) : 'Walk-in Customer';
@@ -6857,6 +6856,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         <div class="inv-prev-actions">
           <span class="inv-prev-hint"><i class="fas fa-eye"></i> Review the invoice above, then confirm to save &amp; print.</span>
           <button class="btn" id="invPrevCancelBtn"><i class="fas fa-arrow-left"></i> Back to Edit</button>
+          <button class="btn btn-outline" id="invPrevPrintOnlyBtn" title="Print this invoice only: nothing is saved (the QR will say it is a walk-in invoice)" aria-label="Print only, no save"><i class="fas fa-receipt"></i> Print Only</button>
           <button class="btn btn-outline" id="invPrevSaveOnlyBtn"><i class="fas fa-save"></i> Save Without Printing</button>
           <button class="btn btn-success" id="invPrevConfirmPrintBtn"><i class="fas fa-print"></i> Confirm &amp; Print</button>
         </div>
@@ -6864,6 +6864,14 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       openModal('Preview Invoice — ' + invoiceObj.invoiceNumber, previewHTML, '', true);
 
       document.getElementById('invPrevCancelBtn').addEventListener('click', closeModal);
+
+      /* Print Only: just issues (prints) the invoice. Nothing is saved, published or changed. The QR codes carry a short
+         plain-text note instead of a link, so scanning one tells the person this is a walk-in invoice with nothing to view. */
+      document.getElementById('invPrevPrintOnlyBtn').addEventListener('click', () => {
+        const note = 'Walk-in customer invoice. Nothing saved, nothing to view.';
+        const html = buildInvoicePrintHTML(invoiceObj, generateQRSVG(note, 120), note);
+        triggerPrint(html, makePrintFileName('Invoice', invoiceObj.invoiceNumber));
+      });
 
       document.getElementById('invPrevSaveOnlyBtn').addEventListener('click', () => {
         persistInvoiceObject(invoiceObj);
