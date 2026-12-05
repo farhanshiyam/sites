@@ -2048,18 +2048,20 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         <div class="sidebar-group" style="--n:5">
         <div class="sidebar-item active" data-action="dashboard"><i class="fas fa-tachometer-alt"></i><span class="sidebar-label">Dashboard</span></div>
         <div class="sidebar-item" data-action="refreshFromCloud"><i class="fas fa-rotate"></i><span class="sidebar-label">Refresh from Cloud</span></div>
-        <div class="sidebar-item" data-action="transactionTracking"><i class="fas fa-exchange-alt"></i><span class="sidebar-label">Transaction Tracking</span></div>
         <div class="sidebar-item" data-action="advancedFilter"><i class="fas fa-filter"></i><span class="sidebar-label">Advanced Filter</span></div>
         <div class="sidebar-item" data-action="liveStats"><i class="fas fa-chart-bar"></i><span class="sidebar-label">Live Stats</span></div>
+        <div class="sidebar-item" data-action="whatsapp"><i class="fab fa-whatsapp"></i><span class="sidebar-label">WhatsApp Messages</span></div>
         </div>
-        <div class="sidebar-group" style="--n:6"><div class="sidebar-section-title">Reports &amp; Data</div>
+        <div class="sidebar-group" style="--n:3"><div class="sidebar-section-title">Reports &amp; Data</div>
         <div class="sidebar-item" data-action="summaryReport"><i class="fas fa-file-alt"></i><span class="sidebar-label">Summary Report</span></div>
         <div class="sidebar-item" data-action="liveCharts"><i class="fas fa-chart-line"></i><span class="sidebar-label">Live Charts</span></div>
         <div class="sidebar-item" data-action="printReport"><i class="fas fa-print"></i><span class="sidebar-label">Print Report</span></div>
+        </div>
+        <div class="sidebar-group" style="--n:4"><div class="sidebar-section-title">Sync &amp; Backup</div>
+        <div class="sidebar-item" data-action="googleSheets"><i class="fas fa-table"></i><span class="sidebar-label">Customer Data Sheet</span></div>
+        <div class="sidebar-item" data-action="transactionTracking"><i class="fas fa-exchange-alt"></i><span class="sidebar-label">Transactions Ledger</span></div>
         <div class="sidebar-item" data-action="backupRestore"><i class="fas fa-database"></i><span class="sidebar-label">Backup / Restore</span></div>
         <div class="sidebar-item" data-action="telegramBackup"><i class="fab fa-telegram-plane"></i><span class="sidebar-label">Telegram Backup</span></div>
-        <div class="sidebar-item" data-action="googleSheets"><i class="fas fa-table"></i><span class="sidebar-label">Google Sheets Sync</span></div>
-        <div class="sidebar-item" data-action="whatsapp"><i class="fab fa-whatsapp"></i><span class="sidebar-label">WhatsApp Messages</span></div>
         </div>
         <div class="sidebar-group" style="--n:2"><div class="sidebar-section-title">Invoice System</div>
         <div class="sidebar-item" data-action="createInvoice"><i class="fas fa-file-invoice"></i><span class="sidebar-label">Create Invoice</span></div>
@@ -8469,6 +8471,10 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       const lastPull = localStorage.getItem(LAST_PULL_KEY);
       const lastPullText = lastPull ? new Date(lastPull).toLocaleString() : 'Never';
       const body = `
+        <div style="display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <span class="txn-live-badge" id="sheetLiveBadge"><span class="dot"></span>Checking…</span>
+          <button type="button" class="btn btn-sm btn-outline" id="sheetPreviewRefreshBtn"><i class="fas fa-sync-alt"></i> Refresh</button>
+        </div>
         <div style="margin-bottom:14px;position:relative;">
           <iframe id="sheetPreviewFrame" src="${SHEET_PREVIEW_URL}" style="width:100%;height:300px;border:1px solid var(--border);border-radius:4px;" title="Google Sheets Preview"></iframe>
         </div>
@@ -8481,7 +8487,6 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-primary" id="syncNowBtn"><i class="fas fa-sync-alt"></i> Sync Now (Push)</button>
           <button class="btn btn-warning" id="pullFromSheetBtn"><i class="fas fa-download"></i> Pull from Sheet</button>
-          <button class="btn btn-outline" id="sheetPreviewRefreshBtn" title="Reload the sheet preview"><i class="fas fa-sync-alt"></i> Reload Preview</button>
           <button class="btn btn-outline" id="openSheetBtn"><i class="fas fa-external-link-alt"></i> Open Sheet</button>
           <button class="btn btn-outline" id="fullscreenSheetBtn"><i class="fas fa-expand"></i> Fullscreen</button>
         </div>
@@ -8489,15 +8494,35 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           ⚠️ Pulling will replace the cloud data with data from the sheet.
         </div>
       `;
-      openModal('Google Sheets Sync', body, '<button class="btn" id="closeSheetPanelBtn">Close</button>', true);
+      openModal('Customer Data Sheet', body, '<button class="btn" id="closeSheetPanelBtn">Close</button>', true);
       document.getElementById('closeSheetPanelBtn').addEventListener('click', closeModal);
+      const setSheetBadge = (state) => {
+        const el = document.getElementById('sheetLiveBadge');
+        if (!el) return;
+        el.classList.remove('online', 'offline', 'syncing');
+        let text = 'Checking…';
+        if (state === 'online')  { el.classList.add('online');  text = 'Live · Connected'; }
+        if (state === 'offline') { el.classList.add('offline'); text = 'Offline'; }
+        if (state === 'syncing') { el.classList.add('syncing'); text = 'Syncing…'; }
+        el.innerHTML = '<span class="dot"></span>' + text;
+      };
+      let sheetLoadTimer = null;
       const refreshSheetPreview = (quiet) => {
         const fr = document.getElementById('sheetPreviewFrame');
         if (!fr) return;
+        setSheetBadge('syncing');
+        clearTimeout(sheetLoadTimer);
+        sheetLoadTimer = setTimeout(() => setSheetBadge('offline'), 12000);
         const sep = SHEET_PREVIEW_URL.indexOf('?') >= 0 ? '&' : '?';
         fr.src = SHEET_PREVIEW_URL + sep + '_=' + Date.now();
         if (quiet !== true) showToast('Sheet preview reloaded.', 'info');
       };
+      (function () {
+        const fr = document.getElementById('sheetPreviewFrame');
+        if (!fr) return;
+        fr.addEventListener('load', () => { clearTimeout(sheetLoadTimer); setSheetBadge('online'); });
+        sheetLoadTimer = setTimeout(() => setSheetBadge('offline'), 12000);
+      })();
       document.getElementById('sheetPreviewRefreshBtn').addEventListener('click', () => refreshSheetPreview());
       document.getElementById('syncNowBtn').addEventListener('click', async () => {
         const synced = await syncConfirmedCustomersToSheet(customers);
@@ -10364,7 +10389,7 @@ background: var(--panel-alt); color: var(--text); font-family: inherit; font-siz
     'Sync & Backup':'সিংক ও ব্যাকআপ','System Tools':'সিস্টেম টুলস','Refresh Data':'ডেটা রিফ্রেশ','Data Management':'ডেটা ব্যবস্থাপনা','Integrations':'ইন্টিগ্রেশন','Share App':'অ্যাপ শেয়ার','Website address':'ওয়েবসাইটের ঠিকানা','Share':'শেয়ার','Download Image':'ইমেজ ডাউনলোড','Copy Link':'লিংক কপি','Enter amount':'টাকার পরিমাণ লিখুন',
     'After this entry':'এই এন্ট্রির পরে','Full Due':'সম্পূর্ণ বাকি','Amount Received':'গৃহীত টাকা','Due Amount to Add':'যোগ করার বাকি টাকা','Adjustment Amount':'সমন্বয়ের টাকা','Customer paid money now. It reduces the current due.':'কাস্টমার এখন টাকা দিয়েছে। এতে বর্তমান বাকি কমবে।','Add extra due to this customer (for example new goods taken on credit).':'এই কাস্টমারের বাকি বাড়ান (যেমন বাকিতে নতুন মাল নিলে)।','Correct the due amount. Choose Increase or Decrease.':'বাকির হিসাব ঠিক করুন। বৃদ্ধি বা হ্রাস বেছে নিন।',
     'Dashboard':'ড্যাশবোর্ড','Refresh from Cloud':'ক্লাউড থেকে রিফ্রেশ','Transaction Tracking':'লেনদেন ট্র্যাকিং','Advanced Filter':'অ্যাডভান্সড ফিল্টার','Live Stats':'লাইভ পরিসংখ্যান',
-    'Reports & Data':'রিপোর্ট ও ডেটা','Summary Report':'সারসংক্ষেপ রিপোর্ট','Live Charts':'লাইভ চার্ট','Print Report':'রিপোর্ট প্রিন্ট','Backup / Restore':'ব্যাকআপ / রিস্টোর','Telegram Backup':'টেলিগ্রাম ব্যাকআপ','Google Sheets Sync':'গুগল শিট সিংক',
+    'Reports & Data':'রিপোর্ট ও ডেটা','Summary Report':'সারসংক্ষেপ রিপোর্ট','Live Charts':'লাইভ চার্ট','Print Report':'রিপোর্ট প্রিন্ট','Backup / Restore':'ব্যাকআপ / রিস্টোর','Telegram Backup':'টেলিগ্রাম ব্যাকআপ','Google Sheets Sync':'গুগল শিট সিংক','Customer Data Sheet':'কাস্টমার ডেটা শিট','Sync & Backup':'সিঙ্ক ও ব্যাকআপ','Transactions Ledger':'লেনদেন খাতা',
     'Invoice System':'ইনভয়েস সিস্টেম','Create Invoice':'ইনভয়েস তৈরি','All Invoices':'সব ইনভয়েস','Tools & Settings':'টুলস ও সেটিংস','Clear Notes':'নোট মুছুন','Clear Amounts by Source':'সোর্স অনুযায়ী টাকা মুছুন','Clear All Amounts':'সব টাকা মুছুন','Clear ALL Data':'সব ডেটা মুছুন',
     'Information':'তথ্য','Shop Details':'দোকানের তথ্য','Developer Info':'ডেভেলপার তথ্য','Menu':'মেনু','Total:':'মোট:','Dark':'ডার্ক',
     'Refresh':'রিফ্রেশ','Sync':'সিংক','Backup':'ব্যাকআপ','Add Customer':'কাস্টমার যোগ','Logout':'লগআউট','Login':'লগইন','Please login to view your data.':'ডেটা দেখতে অনুগ্রহ করে লগইন করুন।','Language / ভাষা':'ভাষা / Language',
