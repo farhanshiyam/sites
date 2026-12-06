@@ -8529,7 +8529,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         if (synced) setTimeout(() => refreshSheetPreview(true), 1500);
         showToast(synced ? `✅ ${customers.length} customers synced to Google Sheets` : 'Google Sheets sync failed or local changes still need cloud sync.', synced ? 'success' : 'warning');
       });
-      document.getElementById('pullFromSheetBtn').addEventListener('click', () => { pullFromGoogleSheets(false); });
+      document.getElementById('pullFromSheetBtn').addEventListener('click', () => { promptPassword('Enter password to pull customers from Google Sheet', ADMIN_PASSWORDS.summaryAccess, () => pullFromGoogleSheets(false)); });
       document.getElementById('openSheetBtn').addEventListener('click', () => { window.open(SHEET_EDIT_URL, '_blank'); });
       document.getElementById('fullscreenSheetBtn').addEventListener('click', () => { window.open(SHEET_EDIT_URL, '_blank', 'width=1200,height=800'); });
     }
