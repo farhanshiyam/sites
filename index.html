@@ -8640,7 +8640,17 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         if (!(window.crypto && crypto.subtle)) { fail('Secure context (https) required.'); return; }
         submit.disabled = true;
         let ok = false;
-        try { ok = (await rgceDerive(document.getElementById('toolsPwInput').value, RGCE_TOOLS_PW.salt, RGCE_TOOLS_PW.iter)) === RGCE_TOOLS_PW.hash; } catch (e) { fail('Could not verify.'); submit.disabled = false; return; }
+        try {
+          const typed = document.getElementById('toolsPwInput').value;
+          let cloudCfg = null;
+          try { cloudCfg = await rgceLoadPwCfg(); } catch (e) { cloudCfg = null; }
+          /* Extra password: if it was set from the Admin app (cloud field "tools") use that, otherwise fall back to the built-in one */
+          if (cloudCfg && cloudCfg.tools && cloudCfg.tools.salt && cloudCfg.tools.hash) {
+            ok = (await rgceDerive(typed, cloudCfg.tools.salt, cloudCfg.tools.iter || 150000)) === cloudCfg.tools.hash;
+          } else {
+            ok = (await rgceDerive(typed, RGCE_TOOLS_PW.salt, RGCE_TOOLS_PW.iter)) === RGCE_TOOLS_PW.hash;
+          }
+        } catch (e) { fail('Could not verify.'); submit.disabled = false; return; }
         submit.disabled = false;
         if (ok) { rgceToolsFails = 0; closeModal(); cb(); return; }
         rgceToolsFails++;
