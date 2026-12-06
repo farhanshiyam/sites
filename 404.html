@@ -4695,6 +4695,87 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       }
     }
 
+
+    /* ===== Dedicated password for "Pull from Sheet" =====
+       Stored ONLY in the cloud record private_config/<uid> (field "pullSheet") as a salted PBKDF2 hash.
+       Nothing is saved in this file. Created, changed and reset from the app itself. */
+    function rgcePullSheetPrompt() {
+      if (!rgceRequireLogin()) return;
+      const pwInput = (id, label) => `<div class="form-group"><label>${label} <span class="required">*</span></label>
+        <input type="text" class="modal-password-input rgce-secret" id="${id}" name="rgce_f_${id}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other"></div>`;
+      const errBox = '<div class="password-error" id="psErr">Incorrect password.</div>';
+      const showErr = (m) => { const e = document.getElementById('psErr'); if (e) { e.textContent = m; e.classList.add('visible'); } };
+      const val = (id) => (document.getElementById(id) || {}).value || '';
+      const enterKey = (id, btn) => setTimeout(() => { const i = document.getElementById(id); if (i) { i.focus(); i.addEventListener('keydown', ev => { if (ev.key === 'Enter') document.getElementById(btn).click(); }); } }, 100);
+      const permMsg = (e) => e && e.code === 'permission-denied' ? 'Permission denied: add the private_config rule in Firestore Rules.' : ('Save failed: ' + ((e && e.message) || e));
+
+      /* first time: create the password */
+      const renderCreate = () => {
+        openModal('Create Pull from Sheet password',
+          `<p class="text-muted" style="font-size:12px;margin-bottom:10px;">This password is only for "Pull from Sheet". It is saved in your cloud record, not in the app file.</p>`
+          + pwInput('psNew', 'New password (min 4)') + pwInput('psNew2', 'Repeat new password') + errBox,
+          '<button class="btn" id="psCancel">Cancel</button><button class="btn btn-primary" id="psSave">Save password</button>');
+        document.getElementById('psCancel').addEventListener('click', closeModal);
+        document.getElementById('psSave').addEventListener('click', async () => {
+          const b = document.getElementById('psSave');
+          if (val('psNew').length < 4) { showErr('Password needs at least 4 characters.'); return; }
+          if (val('psNew') !== val('psNew2')) { showErr('Repeat password does not match.'); return; }
+          b.disabled = true;
+          try { await rgceChangePassword('pullSheet', val('psNew')); showToast('Pull from Sheet password saved.', 'success'); closeModal(); pullFromGoogleSheets(false); }
+          catch (e) { b.disabled = false; showErr(permMsg(e)); }
+        });
+        enterKey('psNew', 'psSave');
+      };
+
+      /* reset / change: current pull password OR the footer Access password */
+      const renderReset = () => {
+        openModal('Reset Pull from Sheet password',
+          `<p class="text-muted" style="font-size:12px;margin-bottom:10px;">Confirm with your current Pull from Sheet password, or your footer Access password.</p>`
+          + pwInput('psOld', 'Current Pull password or Access password') + pwInput('psNew', 'New password (min 4)') + pwInput('psNew2', 'Repeat new password') + errBox,
+          '<button class="btn" id="psBack">Back</button><button class="btn btn-primary" id="psSave">Reset password</button>');
+        document.getElementById('psBack').addEventListener('click', renderVerify);
+        document.getElementById('psSave').addEventListener('click', async () => {
+          const b = document.getElementById('psSave');
+          if (val('psNew').length < 4) { showErr('New password needs at least 4 characters.'); return; }
+          if (val('psNew') !== val('psNew2')) { showErr('Repeat password does not match.'); return; }
+          b.disabled = true;
+          let r = await rgceVerifyPassword('pullSheet', val('psOld'));
+          if (r === 'bad') r = await rgceVerifyPassword('unlock', val('psOld'));
+          if (r !== 'ok') { b.disabled = false; showErr(rgceVerifyMsg(r)); return; }
+          try { await rgceChangePassword('pullSheet', val('psNew')); showToast('Pull from Sheet password changed.', 'success'); renderVerify(); }
+          catch (e) { b.disabled = false; showErr(permMsg(e)); }
+        });
+        enterKey('psOld', 'psSave');
+      };
+
+      /* normal: ask for the password */
+      const renderVerify = () => {
+        openModal('Enter password to pull from Google Sheet',
+          pwInput('psPw', 'Pull from Sheet password') + errBox
+          + '<div style="margin-top:6px;"><a href="#" id="psResetLink" style="font-size:12px;">Change / reset password</a></div>',
+          '<button class="btn" id="psCancel">Cancel</button><button class="btn btn-primary" id="psSubmit">Submit</button>');
+        document.getElementById('psCancel').addEventListener('click', closeModal);
+        document.getElementById('psResetLink').addEventListener('click', ev => { ev.preventDefault(); renderReset(); });
+        const submit = document.getElementById('psSubmit');
+        submit.addEventListener('click', async () => {
+          submit.disabled = true;
+          const r = await rgceVerifyPassword('pullSheet', val('psPw'));
+          submit.disabled = false;
+          if (r === 'ok') { closeModal(); pullFromGoogleSheets(false); }
+          else showErr(rgceVerifyMsg(r));
+        });
+        enterKey('psPw', 'psSubmit');
+      };
+
+      /* decide which screen to open */
+      (async () => {
+        let cfg;
+        try { cfg = await rgceLoadPwCfg(); }
+        catch (e) { showToast('Could not reach the cloud password record. Check internet and the private_config Firestore rule.', 'error'); return; }
+        if (!cfg || !cfg.pullSheet || !cfg.pullSheet.hash) renderCreate(); else renderVerify();
+      })();
+    }
+
     async function pullFromGoogleSheets(silent = false) {
       if (!rgceRequireLogin(silent)) return false;
       if (!APPS_SCRIPT_URL) { if (!silent) showToast('Google Sheets not configured.', 'error'); return; }
@@ -8529,7 +8610,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         if (synced) setTimeout(() => refreshSheetPreview(true), 1500);
         showToast(synced ? `✅ ${customers.length} customers synced to Google Sheets` : 'Google Sheets sync failed or local changes still need cloud sync.', synced ? 'success' : 'warning');
       });
-      document.getElementById('pullFromSheetBtn').addEventListener('click', () => { promptPassword('Enter password to pull customers from Google Sheet', ADMIN_PASSWORDS.summaryAccess, () => pullFromGoogleSheets(false)); });
+      document.getElementById('pullFromSheetBtn').addEventListener('click', () => { rgcePullSheetPrompt(); });
       document.getElementById('openSheetBtn').addEventListener('click', () => { window.open(SHEET_EDIT_URL, '_blank'); });
       document.getElementById('fullscreenSheetBtn').addEventListener('click', () => { window.open(SHEET_EDIT_URL, '_blank', 'width=1200,height=800'); });
     }
