@@ -2,10 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src https://cdnjs.cloudflare.com; img-src 'self' data:; connect-src https://firestore.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preload" href="roza-logo.png" as="image">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<script>if(window.top!==window.self){document.documentElement.style.display='none';try{window.top.location.replace(window.self.location.href)}catch(e){}}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Payment - Roza Gift Corner &amp; Electric</title>
 <meta name="description" content="Pay by bKash, Nagad, Rocket, Upay or bank and submit your TrxID.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%B3%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="roza-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="roza-icon-192.png">
+<link rel="apple-touch-icon" href="roza-icon-192.png">
+<meta name="theme-color" content="#f0707b">
 <style>
 :root{--bg:#f4f5f7;--panel:#ffffff;--panel-alt:#f6f8fa;--border:#d0d7de;--border-strong:#9ca3af;--text:#1f2328;--muted:#57606a;--link:#0969da;--primary:#1f4e79;--primary-hover:#163d5e;--primary-light:#f0f6fc;--success:#1a7f37;--danger:#cf222e;--warning:#bf8700;--gold:#d4a72c;--input-focus:#0969da;--footer-bg:#24292f;--footer-text:#c9d1d9;--footer-muted:#8b949e;--shadow-sm:0 1px 2px rgba(31,35,40,.06)}
 /* aliases live on body so they re-resolve against the dark-mode values */
@@ -48,8 +58,13 @@ select:focus,input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 2
 .row small{display:block;color:var(--muted);font-size:12.5px}
 .st{font-size:12.5px;font-weight:800;border:1px solid currentColor;border-radius:999px;padding:2px 10px;color:var(--warn)}
 .st.approved{color:var(--ok)}.st.rejected{color:var(--bad)}
-.acc{margin-top:18px}
-.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
+.acc{margin:0 0 14px}
+.acc-t{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:800;padding:8px 0;min-height:40px}
+.acc-t i{font-size:12px;text-decoration:none;transition:transform .15s}
+.acc-t[aria-expanded="true"] i{transform:rotate(180deg)}
+.acc-p[hidden]{display:none}
+.bk{display:inline-block;background:rgba(212,167,44,.3);box-shadow:inset 0 0 0 1px var(--gold);color:var(--text);padding:1px 8px;border-radius:6px;font-weight:800}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:4px}
 table{border-collapse:collapse;width:100%;min-width:520px;font-size:14.5px}
 th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
 th{background:var(--field);font-weight:800}
@@ -65,7 +80,7 @@ td img.qr{display:block;width:64px;height:64px;margin-top:6px;object-fit:contain
 .hdr2-row{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:6px 12px}
 @media(min-width:700px){.hdr2-row{padding:6px 20px}}
 .hdr2-top{min-height:60px;border-bottom:1px solid var(--border);flex-wrap:nowrap}
-.hdr2-sub{min-height:44px;background:var(--panel-alt);font-size:12px}
+.hdr2-sub{min-height:44px;justify-content:flex-end;background:var(--panel-alt);font-size:12px}
 .hdr2-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .dcu-brand{display:flex;align-items:center;gap:12px;flex:none;min-width:0;cursor:pointer;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit}
 .dcu-brand b{display:block;font-weight:700;font-size:16.5px;line-height:1.2;color:var(--text)}
@@ -139,15 +154,14 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
 <script>try{if(localStorage.getItem("roza_darkmode")==="true")document.body.classList.add("dark-mode")}catch(e){}</script>
 <header class="hdr2">
   <div class="hdr2-row hdr2-top">
-    <a class="dcu-brand" href="/" title="Home"><img class="rz-img rz-hdr" id="logoH" alt="Roza Gift Corner &amp; Electric" decoding="async"><span class="rz-hide"><b>Roza Gift Corner &amp; Electric</b><small>RGCE SparkDesk</small></span></a>
+    <a class="dcu-brand" href="https://farhanshiyam.github.io/sites" title="Home"><img class="rz-img rz-hdr" id="logoH" alt="Roza Gift Corner &amp; Electric" decoding="async"><span class="rz-hide"><b>Roza Gift Corner &amp; Electric</b><small>RGCE SparkDesk</small></span></a>
     <div class="hdr2-group">
-      <a class="hdr-pill hdr-pill-outline" href="/" title="Home"><i class="fas fa-house" aria-hidden="true"></i><span class="hp-t" data-t="hHome">Home</span></a>
+      <a class="hdr-pill hdr-pill-outline" href="https://farhanshiyam.github.io/sites" title="Home"><i class="fas fa-house" aria-hidden="true"></i><span class="hp-t" data-t="hHome">Home</span></a>
       <a class="hdr-pill hdr-pill-outline" href="https://farhanshiyam.github.io/shop/" title="Our online shop"><i class="fas fa-store" aria-hidden="true"></i><span class="hp-t" data-t="hShop">Online Shop</span></a>
     </div>
   </div>
   <div class="hdr2-row hdr2-sub">
-    <div class="hdr2-group"><span class="sec-note"><i class="fas fa-lock" aria-hidden="true"></i><span data-t="hSecure">Secure payment</span></span></div>
-    <div class="hdr2-group">
+    <div class="hdr2-group" style="margin-left:auto">
       <button type="button" class="hdr-chip" id="langBtn" title="Language / ভাষা" aria-label="Language / ভাষা">বাংলা</button>
       <label class="dark-toggle-label"><input type="checkbox" id="darkToggle"> <span data-t="dark">Dark</span></label>
     </div>
@@ -157,7 +171,7 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
 <footer class="app-footer">
   <div class="dcu-foot-brand"><img class="rz-img rz-foot" id="logoF" alt="Roza Gift Corner &amp; Electric" decoding="async"><div><b>Roza Gift Corner &amp; Electric</b><small>RGCE SparkDesk</small></div></div>
   <div class="footer-links">
-    <a href="/" data-t="hHome">Home</a>
+    <a href="https://farhanshiyam.github.io/sites" data-t="hHome">Home</a>
     <a href="https://farhanshiyam.github.io/shop/" data-t="hShop">Online Shop</a>
     <a href="https://farhanshiyam.github.io/due-checker/" data-t="fDue">Due Check</a>
     <a href="https://farhanshiyam.github.io/due-checker/live-chat" data-t="fChat">Live Chat</a>
@@ -175,8 +189,6 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
     <a href="https://www.youtube.com/@Rozagiftcornerandelectric" target="_blank" rel="noopener" title="YouTube"><i class="fab fa-youtube"></i></a>
   </div>
   <div class="footer-badges">
-    <span class="badge">SSL</span>
-    <span class="badge">Cloud Sync</span>
     <span class="badge"><a href="https://farhanshiyam.github.io/rozagiftcorner-backup/" target="_blank" rel="noopener">Android App</a></span>
   </div>
   <div class="footer-copy">© 2026 Roza Gift Corner &amp; Electric | Powered by <a href="https://web.facebook.com/farhanshiyam" target="_blank" rel="noopener">Farhan Tanzid Shiyam</a></div>
@@ -189,32 +201,29 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
 
 <script>
 (function () {
-  /* Same Firebase project + same "payments" collection as the main RGCE SparkDesk app, so every submission
-     lands in the same place and is approved from the admin panel exactly like a payment sent from the main app.
-     (This is the public web key; access is controlled by your Firestore rules, not by hiding this key.) */
   var KEY = 'AIzaSyCZOUCY2_19d6g5pnuVmEi1prfc-wBeN9w', PROJ = 'rgce-sparkdesk-2';
   var FSB = 'https://firestore.googleapis.com/v1/projects/' + PROJ + '/databases/(default)/documents';
 
   var TXT = {
-    en: { hHome: 'Home', hShop: 'Online Shop', hSecure: 'Secure payment', dark: 'Dark', fDue: 'Due Check', fChat: 'Live Chat', fTerms: 'Terms & Conditions', t: 'Pay by bKash, Nagad, Rocket or Upay', sub: 'Send money to the shop number, then submit your TrxID. We verify and approve it.',
-      method: 'Payment method', trx: 'TrxID', name: 'Your name (optional)', phone: 'Your mobile number', amount: 'Amount (৳)', submit: 'Submit TrxID', sending: 'Sending...', copy: 'Copy', copied: 'Copied', qr: 'Show QR',
+    en: { hHome: 'Home', hShop: 'Online Shop', dark: 'Dark', fDue: 'Due Check', fChat: 'Live Chat', fTerms: 'Terms & Conditions', t: 'Pay by bKash, Nagad, Rocket or Upay', sub: 'Send money to the shop number, then submit your payment details. We verify and approve it.',
+      method: 'Payment method', trx: 'TrxID', name: 'Your name (optional)', phone: 'Your mobile number', amount: 'Amount (৳)', submit: 'Submit payment', sending: 'Sending...', copy: 'Copy', copied: 'Copied', qr: 'Show QR',
       load: 'Loading payment details...', err: 'Payment details could not be loaded right now. Please try again later.', retry: 'Try again',
       off: 'Online payment submission is not open right now. Please contact the shop.', none: 'No payment method is available yet. Please contact the shop.',
       bank: 'Bank', branch: 'Branch', routing: 'Routing', holder: 'Account name',
-      accT: 'All payment accounts', tMethod: 'Method', tNumber: 'Payment number', tName: 'Account name', tDetails: 'Details', tCopy: 'Copy',
-      eMethod: 'Choose how you paid.', eTrx: 'Enter a valid TrxID (6 to 30 letters or numbers).', ePhone: 'Enter a valid mobile number (01XXXXXXXXX).', eAmt: 'Enter the amount you paid.', eMin: 'Minimum amount is ৳{n}.',
+      accL: 'Payment Accounts', tMethod: 'Method', tNumber: 'Payment number', tName: 'Account name', tDetails: 'Details', tCopy: 'Copy',
+      eMethod: 'Choose how you paid.', eTrx: 'Enter a valid TrxID (6 to 30 letters or numbers).', ePhone: 'Mobile number must be 11 digits and start with 01 (01XXXXXXXXX).', eAmt: 'Enter the amount you paid.', eMin: 'Minimum amount is ৳{n}.',
       eDup: 'You already submitted this TrxID.', eRate: 'Too many submissions. Please try again later.', eNet: 'Could not send. Check your internet and try again.', ePerm: 'Could not send. Check that your phone date and time are correct, then try again.',
-      okH: 'Payment submitted', okP: 'Your payment is waiting for verification. The shop will approve it after checking your TrxID.', ref: 'Reference', another: 'Submit another payment',
+      okH: 'Payment submitted', okP: 'Your payment is waiting for verification. The shop will approve it after checking your payment.', ref: 'Reference', another: 'Submit another payment',
       mine: 'My submitted payments', refresh: 'Refresh status', checking: 'Checking...', sOk: 'Status updated.', sErr: 'Could not check the status right now. Please try again.', pending: 'Pending', approved: 'Approved', rejected: 'Rejected', lang: 'বাংলা' },
-    bn: { hHome: 'হোম', hShop: 'অনলাইন শপ', hSecure: 'নিরাপদ পেমেন্ট', dark: 'ডার্ক', fDue: 'বকেয়া চেক', fChat: 'লাইভ চ্যাট', fTerms: 'শর্তাবলী', t: 'বিকাশ, নগদ, রকেট বা উপায়ে পেমেন্ট করুন', sub: 'দোকানের নম্বরে টাকা পাঠিয়ে আপনার TrxID জমা দিন। আমরা যাচাই করে অ্যাপ্রুভ করব।',
-      method: 'পেমেন্ট মেথড', trx: 'TrxID', name: 'আপনার নাম (ঐচ্ছিক)', phone: 'আপনার মোবাইল নম্বর', amount: 'টাকার পরিমাণ (৳)', submit: 'TrxID জমা দিন', sending: 'পাঠানো হচ্ছে...', copy: 'কপি', copied: 'কপি হয়েছে', qr: 'QR দেখুন',
+    bn: { hHome: 'হোম', hShop: 'অনলাইন শপ', dark: 'ডার্ক', fDue: 'বকেয়া চেক', fChat: 'লাইভ চ্যাট', fTerms: 'শর্তাবলী', t: 'বিকাশ, নগদ, রকেট বা উপায়ে পেমেন্ট করুন', sub: 'দোকানের নম্বরে টাকা পাঠিয়ে আপনার পেমেন্টের তথ্য জমা দিন। আমরা যাচাই করে অ্যাপ্রুভ করব।',
+      method: 'পেমেন্ট মেথড', trx: 'TrxID', name: 'আপনার নাম (ঐচ্ছিক)', phone: 'আপনার মোবাইল নম্বর', amount: 'টাকার পরিমাণ (৳)', submit: 'পেমেন্ট জমা দিন', sending: 'পাঠানো হচ্ছে...', copy: 'কপি', copied: 'কপি হয়েছে', qr: 'QR দেখুন',
       load: 'পেমেন্টের তথ্য লোড হচ্ছে...', err: 'এখন পেমেন্টের তথ্য লোড করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।', retry: 'আবার চেষ্টা করুন',
       off: 'অনলাইন পেমেন্ট জমা এখন বন্ধ আছে। দোকানে যোগাযোগ করুন।', none: 'এখনো কোনো পেমেন্ট মেথড দেওয়া হয়নি। দোকানে যোগাযোগ করুন।',
       bank: 'ব্যাংক', branch: 'শাখা', routing: 'রাউটিং', holder: 'অ্যাকাউন্টের নাম',
-      accT: 'সব পেমেন্ট অ্যাকাউন্ট', tMethod: 'মেথড', tNumber: 'পেমেন্ট নম্বর', tName: 'অ্যাকাউন্টের নাম', tDetails: 'বিবরণ', tCopy: 'কপি',
-      eMethod: 'কীভাবে পেমেন্ট করেছেন তা বেছে নিন।', eTrx: 'সঠিক TrxID লিখুন (৬ থেকে ৩০টি অক্ষর বা সংখ্যা)।', ePhone: 'সঠিক মোবাইল নম্বর লিখুন (01XXXXXXXXX)।', eAmt: 'কত টাকা পাঠিয়েছেন তা লিখুন।', eMin: 'সর্বনিম্ন পরিমাণ ৳{n}।',
+      accL: 'পেমেন্ট অ্যাকাউন্ট', tMethod: 'মেথড', tNumber: 'পেমেন্ট নম্বর', tName: 'অ্যাকাউন্টের নাম', tDetails: 'বিবরণ', tCopy: 'কপি',
+      eMethod: 'কীভাবে পেমেন্ট করেছেন তা বেছে নিন।', eTrx: 'সঠিক TrxID লিখুন (৬ থেকে ৩০টি অক্ষর বা সংখ্যা)।', ePhone: 'মোবাইল নম্বর ১১ সংখ্যার হতে হবে এবং 01 দিয়ে শুরু (01XXXXXXXXX)।', eAmt: 'কত টাকা পাঠিয়েছেন তা লিখুন।', eMin: 'সর্বনিম্ন পরিমাণ ৳{n}।',
       eDup: 'এই TrxID আপনি আগেই জমা দিয়েছেন।', eRate: 'অনেকবার জমা দেওয়া হয়েছে। পরে আবার চেষ্টা করুন।', eNet: 'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।', ePerm: 'পাঠানো যায়নি। ফোনের তারিখ ও সময় ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।',
-      okH: 'পেমেন্ট জমা হয়েছে', okP: 'আপনার পেমেন্ট যাচাইয়ের অপেক্ষায় আছে। TrxID মিলিয়ে দোকান অ্যাপ্রুভ করবে।', ref: 'রেফারেন্স', another: 'আরেকটি পেমেন্ট জমা দিন',
+      okH: 'পেমেন্ট জমা হয়েছে', okP: 'আপনার পেমেন্ট যাচাইয়ের অপেক্ষায় আছে। যাচাই করে দোকান অ্যাপ্রুভ করবে।', ref: 'রেফারেন্স', another: 'আরেকটি পেমেন্ট জমা দিন',
       mine: 'আমার জমা দেওয়া পেমেন্ট', refresh: 'স্ট্যাটাস রিফ্রেশ', checking: 'চেক করা হচ্ছে...', sOk: 'স্ট্যাটাস আপডেট হয়েছে।', sErr: 'এখন স্ট্যাটাস চেক করা যাচ্ছে না। আবার চেষ্টা করুন।', pending: 'পেন্ডিং', approved: 'অ্যাপ্রুভড', rejected: 'বাতিল', lang: 'English' }
   };
 
@@ -235,12 +244,25 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
   function toObj(d) { var o = {}, f = d.fields || {}; for (var k in f) o[k] = fv(f[k]); o.id = String(d.name || '').split('/').pop(); return o; }
   function sv(s) { return { stringValue: String(s) }; }
   function rnd(n) { return Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(n)), function (b) { return (b % 36).toString(36); }).join(''); }
+  function normPhone(v) { var d = bnDigits(v).replace(/\D/g, ''); if (d.indexOf('8801') === 0) d = d.slice(2); return d.slice(0, 11); }
   function bnDigits(s) { return String(s || '').replace(/[\u09E6-\u09EF]/g, function (d) { return d.charCodeAt(0) - 0x09E6; }); }
   function money(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
   function mine() { try { var a = JSON.parse(ls('rgce_pay_mine') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 
-  var S = { st: null, loading: false, err: false, method: '', busy: false, done: null, chk: false, sm: '', stat: {}, f: { trx: '', phone: '', amount: '', name: '' }, msg: '' };
+  var T0 = Date.now();
+  var S = { acc: false, st: null, loading: false, err: false, method: '', busy: false, done: null, chk: false, sm: '', stat: {}, f: { trx: '', phone: '', amount: '', name: '' }, msg: '' };
   try { var last = JSON.parse(ls('rgce_pay_last') || 'null'); if (last) { S.f.phone = last.phone || ''; S.f.name = last.name || ''; } } catch (e) {}
+
+  /* back-persistence: draft survives leaving and coming back; history keeps Back working inside the page */
+  function ss(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} return null; }
+  function saveDraft() { ss('rgce_pay_draft', JSON.stringify({ f: S.f, method: S.method, acc: S.acc })); }
+  try { var dr = JSON.parse(ss('rgce_pay_draft') || 'null'); if (dr) { for (var q in S.f) if (dr.f && dr.f[q] != null && (dr.f[q] !== '' || q === 'trx' || q === 'amount')) S.f[q] = dr.f[q]; S.method = dr.method || ''; S.acc = !!dr.acc && !!(history.state && history.state.acc); } } catch (e) {}
+  try { if (history.state && history.state.done) S.done = JSON.parse(ss('rgce_pay_done') || 'null'); } catch (e) {}
+  function setAcc(on) {
+    S.acc = !!on; saveDraft();
+    var p = $('accP'), b = document.querySelector('[data-x="acc"]');
+    if (p) p.hidden = !on; if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false');
+  }
 
   function methods() { return (S.st && S.st.methods) || []; }
   function curMethod() { var l = methods(); for (var i = 0; i < l.length; i++) if (l[i].id === S.method) return l[i]; return l[0] || null; }
@@ -248,7 +270,8 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
   function numHtml() {
     var m = curMethod(); if (!m) return '';
     var kv = function (l, v) { return v ? esc(l) + ': <b>' + esc(v) + '</b>' : ''; }, parts = [];
-    if (m.type === 'bank') parts.push(kv(tx('holder'), m.holder), kv(tx('bank'), m.bank), kv(tx('branch'), m.branch), kv(tx('routing'), m.routing));
+    var bk = function (l, v) { return v ? esc(l) + ': <span class="bk">' + esc(v) + '</span>' : ''; };
+    if (m.type === 'bank') parts.push(kv(tx('holder'), m.holder), bk(tx('bank'), m.bank), kv(tx('branch'), m.branch), kv(tx('routing'), m.routing));
     else if (m.holder) parts.push(kv(tx('holder'), m.holder));
     if (m.note) parts.push(esc(m.note));
     parts = parts.filter(Boolean);
@@ -256,26 +279,28 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
     var mname = String(m.label || m.type || '').trim(), mkind = (m.type !== 'bank' && m.kind) ? String(m.kind).trim() : '';
     return (mname ? '<span class="mt">' + esc(mname) + (mkind ? ' <span>&middot; ' + esc(mkind) + '</span>' : '') + '</span>' : '')
       + '<span class="n">' + esc(m.number) + '</span><button type="button" class="lk" data-cp="' + esc(m.number) + '">' + esc(tx('copy')) + '</button>'
-      + (m.qr && /^data:image\//.test(m.qr) ? '<button type="button" class="lk" data-qr="' + esc(m.qr) + '">' + esc(tx('qr')) + '</button>' : '') + d;
+      + (m.qr && /^data:image\/(png|jpe?g|webp);base64,/.test(m.qr) ? '<button type="button" class="lk" data-qr="' + esc(m.qr) + '">' + esc(tx('qr')) + '</button>' : '') + d;
   }
   function accHtml() {
-    var list = methods(); if (list.length < 2) return '';
+    var list = methods(); if (!list.length) return '';
     var rows = list.map(function (m) {
       var bank = m.type === 'bank', d = '';
       var kv = function (l, v) { return v ? '<span class="wd">' + esc(l) + ': <b>' + esc(v) + '</b></span>' : ''; };
-      if (bank) d += kv(tx('bank'), m.bank) + kv(tx('branch'), m.branch) + kv(tx('routing'), m.routing);
+      if (bank) d += kv(tx('branch'), m.branch) + kv(tx('routing'), m.routing);
       if (m.note) d += '<span class="wd">' + esc(m.note) + '</span>';
-      if (m.qr && /^data:image\//.test(m.qr)) d += '<img class="qr" alt="QR" data-qr="' + esc(m.qr) + '">';
-      return '<tr><td>' + esc(m.label || m.type) + (!bank && m.kind ? '<span class="wd">' + esc(m.kind) + '</span>' : '') + '</td><td class="nn">' + esc(m.number) + '</td><td>' + esc(m.holder || '') + '</td><td>' + d + '</td><td><button type="button" class="lk" data-cp="' + esc(m.number) + '">' + esc(tx('copy')) + '</button></td></tr>';
+      if (m.qr && /^data:image\/(png|jpe?g|webp);base64,/.test(m.qr)) d += '<img class="qr" alt="QR" data-qr="' + esc(m.qr) + '">';
+      var first = '<td>' + esc(m.label || m.type) + (!bank && m.kind ? '<span class="wd">' + esc(m.kind) + '</span>' : '') + (bank && m.bank ? '<span class="wd"><span class="bk">' + esc(m.bank) + '</span></span>' : '') + '</td>';
+      return '<tr>' + first + '<td class="nn">' + esc(m.number) + '</td><td>' + esc(m.holder || '') + '</td><td>' + d + '</td><td><button type="button" class="lk" data-cp="' + esc(m.number) + '">' + esc(tx('copy')) + '</button></td></tr>';
     }).join('');
-    return '<div class="acc"><h3 style="margin:0;font-size:15px;font-weight:800">' + esc(tx('accT')) + '</h3><div class="tw"><table><thead><tr><th>' + esc(tx('tMethod')) + '</th><th>' + esc(tx('tNumber')) + '</th><th>' + esc(tx('tName')) + '</th><th>' + esc(tx('tDetails')) + '</th><th>' + esc(tx('tCopy')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+    return '<div class="acc"><button type="button" class="lk acc-t" data-x="acc" aria-expanded="' + (S.acc ? 'true' : 'false') + '" aria-controls="accP">' + esc(tx('accL')) + ' <i class="fas fa-chevron-down" aria-hidden="true"></i></button>'
+      + '<div class="acc-p" id="accP"' + (S.acc ? '' : ' hidden') + '><div class="tw"><table><thead><tr><th>' + esc(tx('tMethod')) + '</th><th>' + esc(tx('tNumber')) + '</th><th>' + esc(tx('tName')) + '</th><th>' + esc(tx('tDetails')) + '</th><th>' + esc(tx('tCopy')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div></div>';
   }
   function statLabel(s) { return tx(s === 'approved' || s === 'rejected' ? s : 'pending'); }
   function mineHtml() {
     var m = mine().slice(0, 5); if (!m.length) return '';
     return '<div class="hist"><h3>' + esc(tx('mine')) + '</h3>' + m.map(function (x) {
       var s = (S.stat[x.id] || { s: 'pending' }).s;
-      return '<div class="row"><span>' + (x.amt ? '৳' + esc(money(x.amt)) + ' ' : '') + '<small>PAY-' + esc(String(x.id).slice(0, 6).toUpperCase()) + ' &middot; TrxID ' + esc(x.trx) + '</small></span><span class="st ' + esc(s) + '">' + esc(statLabel(s)) + '</span></div>';
+      return '<div class="row"><span>' + (x.amt ? '৳' + esc(money(x.amt)) + ' ' : '') + '<small>PAY-' + esc(String(x.id).slice(0, 6).toUpperCase()) + (x.trx ? ' &middot; TrxID ' + esc(x.trx) : '') + '</small></span><span class="st ' + esc(s) + '">' + esc(statLabel(s)) + '</span></div>';
     }).join('') + '<button type="button" class="lk" data-x="refresh"' + (S.chk ? ' disabled' : '') + '>' + esc(S.chk ? tx('checking') : tx('refresh')) + '</button>'
       + (S.sm ? '<p class="' + (S.sm === 'sErr' ? 'er' : 'mu') + '" role="status" style="min-height:0;margin-top:4px">' + esc(tx(S.sm)) + '</p>' : '') + '</div>';
   }
@@ -285,16 +310,17 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
       + '<form id="form" novalidate autocomplete="off">'
       + '<div class="r1"><select id="fM" aria-label="' + esc(tx('method')) + '">' + methods().map(function (m) { return '<option value="' + esc(m.id) + '"' + (cm && cm.id === m.id ? ' selected' : '') + '>' + esc(m.label || m.type) + '</option>'; }).join('') + '</select>'
       + '<input id="fT" class="up" data-f="trx" type="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="30" placeholder="' + esc(tx('trx')) + '" aria-label="' + esc(tx('trx')) + '" value="' + esc(f.trx) + '"></div>'
-      + '<div class="r2"><input id="fP" data-f="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="' + esc(tx('phone')) + '" aria-label="' + esc(tx('phone')) + '" value="' + esc(f.phone) + '">'
+      + '<div class="r2"><input id="fP" data-f="phone" type="tel" inputmode="numeric" pattern="[0-9]*" autocomplete="tel" maxlength="16" placeholder="' + esc(tx('phone')) + '" aria-label="' + esc(tx('phone')) + '" value="' + esc(f.phone) + '">'
       + '<input id="fA" data-f="amount" type="text" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="' + esc(tx('amount')) + '" aria-label="' + esc(tx('amount')) + '" value="' + esc(f.amount) + '"></div>'
       + '<input class="full" id="fN" data-f="name" type="text" autocomplete="name" maxlength="80" placeholder="' + esc(tx('name')) + '" aria-label="' + esc(tx('name')) + '" value="' + esc(f.name) + '">'
+      + '<input type="text" id="fH" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">'
       + '<p class="er" id="fE" role="alert">' + esc(S.msg) + '</p>'
       + '<button type="submit" class="go" id="fGo"' + (S.busy ? ' disabled' : '') + '>' + esc(S.busy ? tx('sending') : tx('submit')) + '</button></form>';
   }
   function doneHtml() {
     var d = S.done;
     return '<div class="ok"><div class="ck" aria-hidden="true">&#10003;</div><h2>' + esc(tx('okH')) + '</h2><p class="mu">' + esc(tx('okP')) + '</p><div class="rf">' + esc(d.ref) + '</div>'
-      + '<p class="mu">' + (d.amt ? '৳' + esc(money(d.amt)) + ' &middot; ' : '') + 'TrxID ' + esc(d.trx) + '</p>'
+      + '<p class="mu">' + (d.amt ? '৳' + esc(money(d.amt)) : '') + (d.trx ? ' &middot; TrxID ' + esc(d.trx) : '') + '</p>'
       + '<button type="button" class="go gh" data-x="another">' + esc(tx('another')) + '</button></div>';
   }
   function html() {
@@ -302,9 +328,10 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
     if (S.loading || (!st && !S.err)) return h + '<p class="mu">' + esc(tx('load')) + '</p>';
     if (S.err) return h + '<p class="er" role="alert">' + esc(tx('err')) + '</p><button type="button" class="go gh" data-x="retry">' + esc(tx('retry')) + '</button>' + mineHtml();
     if (!st.methods.length) return h + '<p class="mu">' + esc(tx('none')) + '</p>' + mineHtml();
+    h += accHtml();
     if (S.done) return h + doneHtml() + mineHtml();
-    if (!st.manualOn) return h + '<div class="no" id="no">' + numHtml() + '</div><p class="mu">' + esc(tx('off')) + '</p>' + accHtml() + mineHtml();
-    return h + formHtml() + accHtml() + mineHtml();
+    if (!st.manualOn) return h + '<div class="no" id="no">' + numHtml() + '</div><p class="mu">' + esc(tx('off')) + '</p>' + mineHtml();
+    return h + formHtml() + mineHtml();
   }
   function chrome() {
     document.documentElement.lang = cur();
@@ -312,15 +339,17 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
     for (var i = 0; i < els.length; i++) els[i].textContent = tx(els[i].getAttribute('data-t'));
     $('langBtn').textContent = tx('lang');
   }
-  /* logo: same file as the main app (roza-logo.png at the site root); falls back to the RGCE seal if missing */
+  /* logo: roza-logo.png sits in this repo folder (relative path, so it loads under /payment/); icon then RGCE seal as fallbacks */
   function logos() {
     ['logoH', 'logoF'].forEach(function (id) {
       var i = $(id); if (!i) return;
+      var tried = 0;
       i.onerror = function () {
+        if (!tried++) { i.src = 'roza-icon-192.png'; i.style.height = i.id === 'logoF' ? '50px' : ''; return; }
         var f = document.createElement('span'); f.className = 'dcu-seal-sm'; f.textContent = 'RGCE'; f.setAttribute('aria-hidden', 'true');
         document.documentElement.classList.add('rz-logo-fail'); i.replaceWith(f);
       };
-      i.src = '/roza-logo.png';
+      i.src = 'roza-logo.png';
     });
   }
   /* dark mode: same key as the main app, so the choice is shared */
@@ -359,33 +388,36 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
   }
   async function submit() {
     if (S.busy) return;
+    if (($('fH') || {}).value) return;
+    if (Date.now() - T0 < 2500) return setErr('eNet');
     var m = curMethod(), st = S.st;
     var trx = String(($('fT') || {}).value || '').toUpperCase().replace(/\s+/g, '');
-    var phone = bnDigits(($('fP') || {}).value).replace(/[\s-]/g, '').replace(/^\+?88(?=01)/, '');
+    var phone = normPhone(($('fP') || {}).value);
     var amt = parseFloat(bnDigits(($('fA') || {}).value).replace(/[,\s]/g, ''));
     S.f.trx = ($('fT') || {}).value || ''; S.f.phone = ($('fP') || {}).value || ''; S.f.amount = ($('fA') || {}).value || ''; S.f.name = ($('fN') || {}).value || '';
     if (!m) return setErr('eMethod');
-    if (!/^[A-Z0-9]{6,30}$/.test(trx)) return setErr('eTrx');
+    if (trx && !/^[A-Z0-9]{6,30}$/.test(trx)) return setErr('eTrx');
     if (!/^01[0-9]{9}$/.test(phone)) return setErr('ePhone');
     if (!(amt > 0) || amt > 10000000) return setErr('eAmt');
     if (st.minAmount && amt < st.minAmount) return setErr('eMin', { n: st.minAmount });
     var list = mine();
-    if (list.some(function (x) { return String(x.trx).toUpperCase() === trx; })) return setErr('eDup');
+    if (trx && list.some(function (x) { return String(x.trx).toUpperCase() === trx; })) return setErr('eDup');
     var rl = []; try { rl = JSON.parse(ls('rgce_pay_rl') || '[]').filter(function (t) { return Date.now() - t < 3600000; }); } catch (e) {}
-    if (rl.length >= 5) return setErr('eRate');
     S.msg = ''; S.busy = true; var go = $('fGo'); if (go) { go.disabled = true; go.textContent = tx('sending'); } var er = $('fE'); if (er) er.textContent = '';
     var id = rnd(20), dev = ls('rgce_pay_dev'); if (!dev) { dev = rnd(12); ls('rgce_pay_dev', dev); }
-    var name = (S.f.name.trim() || phone).slice(0, 80);
-    /* identical field set to the main app's payment form */
+    var name = (S.f.name.replace(/[<>\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim() || phone).slice(0, 80);
     var fields = { name: sv(name), phone: sv(phone), amount: Number.isInteger(amt) ? { integerValue: String(amt) } : { doubleValue: amt }, method: sv(m.type), methodLabel: sv(String(m.label || m.type).slice(0, 60)), trxId: sv(trx), sender: sv(phone), status: sv('pending'), at: { timestampValue: new Date().toISOString() }, dev: sv(dev) };
     var fail = function (k) { S.busy = false; var g = $('fGo'); if (g) { g.disabled = false; g.textContent = tx('submit'); } setErr(k); };
     try {
       var r = await fetch(FSB + '/payments?documentId=' + encodeURIComponent(id) + '&key=' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: fields }) });
       if (!r.ok) return fail(r.status === 403 ? 'ePerm' : 'eNet');
       list.unshift({ id: id, amt: amt, trx: trx, at: Date.now() }); ls('rgce_pay_mine', JSON.stringify(list.slice(0, 20)));
-      rl.push(Date.now()); ls('rgce_pay_rl', JSON.stringify(rl)); ls('rgce_pay_last', JSON.stringify({ name: S.f.name.trim(), phone: phone }));
+      ls('rgce_pay_last', JSON.stringify({ name: S.f.name.trim(), phone: phone }));
       S.stat[id] = { s: 'pending' }; S.done = { ref: 'PAY-' + id.slice(0, 6).toUpperCase(), amt: amt, trx: trx };
-      S.f.trx = ''; S.f.amount = ''; S.busy = false; render();
+      ss('rgce_pay_done', JSON.stringify(S.done));
+      S.f.trx = ''; S.f.amount = ''; S.busy = false; S.acc = false; saveDraft();
+      try { history.pushState({ done: 1 }, ''); } catch (e) {}
+      render();
       try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
     } catch (e) { fail('eNet'); }
   }
@@ -402,10 +434,12 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
     b = t.closest('[data-qr]'); if (b) { var lb = document.createElement('div'); lb.className = 'lb'; lb.innerHTML = '<img alt="QR" src="' + esc(b.getAttribute('data-qr')) + '">'; lb.addEventListener('click', function () { lb.remove(); }); document.body.appendChild(lb); return; }
     b = t.closest('[data-x]'); if (!b) return;
     var x = b.getAttribute('data-x');
-    if (x === 'retry') loadSettings(); else if (x === 'another') { S.done = null; S.msg = ''; render(); } else if (x === 'refresh') loadStatus(true);
+    if (x === 'retry') loadSettings();
+    else if (x === 'acc') { if (S.acc) { if (history.state && history.state.acc) history.back(); else setAcc(false); } else { try { history.pushState({ acc: 1 }, ''); } catch (e) {} setAcc(true); } }
+    else if (x === 'another') { if (history.state && history.state.done) history.back(); else { S.done = null; S.msg = ''; render(); } } else if (x === 'refresh') loadStatus(true);
   });
-  box.addEventListener('input', function (e) { var k = e.target && e.target.getAttribute && e.target.getAttribute('data-f'); if (k) S.f[k] = e.target.value; });
-  box.addEventListener('change', function (e) { if (e.target && e.target.id === 'fM') { S.method = e.target.value; var n = $('no'); if (n) n.innerHTML = numHtml(); S.msg = ''; var er = $('fE'); if (er) er.textContent = ''; } });
+  box.addEventListener('input', function (e) { var k = e.target && e.target.getAttribute && e.target.getAttribute('data-f'); if (k) { if (k === 'phone') { var nv = normPhone(e.target.value); if (nv !== e.target.value) e.target.value = nv; } S.f[k] = e.target.value; saveDraft(); } });
+  box.addEventListener('change', function (e) { if (e.target && e.target.id === 'fM') { S.method = e.target.value; saveDraft(); var n = $('no'); if (n) n.innerHTML = numHtml(); S.msg = ''; var er = $('fE'); if (er) er.textContent = ''; } });
   box.addEventListener('submit', function (e) { if (e.target && e.target.id === 'form') { e.preventDefault(); submit(); } });
   $('langBtn').addEventListener('click', function () { ls('rgce_lang', cur() === 'bn' ? 'en' : 'bn'); render(); });
   $('darkToggle').addEventListener('change', function (e) { setDark(e.target.checked); });
@@ -413,6 +447,13 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
   Array.prototype.forEach.call(document.querySelectorAll('.dcu-foot-toggles [data-l]'), function (b) { b.addEventListener('click', function () { ls('rgce_lang', b.getAttribute('data-l')); render(); }); });
   window.addEventListener('storage', function (ev) { if (ev.key === 'roza_darkmode') setDark(ev.newValue === 'true'); });
   $('darkToggle').checked = document.body.classList.contains('dark-mode');
+  window.addEventListener('popstate', function (ev) {
+    var st = ev.state || {};
+    if (st.done) { try { S.done = S.done || JSON.parse(ss('rgce_pay_done') || 'null'); } catch (e) {} } else S.done = null;
+    S.acc = !!st.acc; saveDraft(); render();
+  });
+  window.addEventListener('pageshow', function (ev) { if (ev.persisted) { loadStatus(); } });
+  window.addEventListener('pagehide', saveDraft);
   logos();
   window.addEventListener('storage', function (ev) { if (ev.key === 'rgce_lang') render(); });
 
