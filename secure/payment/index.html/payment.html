@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Payment - Roza Gift Corner &amp; Electric</title>
+<meta name="description" content="Pay by bKash, Nagad, Rocket, Upay or bank and submit your TrxID.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%B3%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#f4f5f7;--panel:#ffffff;--panel-alt:#f6f8fa;--border:#d0d7de;--border-strong:#9ca3af;--text:#1f2328;--muted:#57606a;--link:#0969da;--primary:#1f4e79;--primary-hover:#163d5e;--primary-light:#f0f6fc;--success:#1a7f37;--danger:#cf222e;--warning:#bf8700;--gold:#d4a72c;--input-focus:#0969da;--footer-bg:#24292f;--footer-text:#c9d1d9;--footer-muted:#8b949e;--shadow-sm:0 1px 2px rgba(31,35,40,.06)}
+/* aliases live on body so they re-resolve against the dark-mode values */
+body{--field:var(--panel-alt);--fieldb:var(--border);--brand:var(--primary);--accent:var(--gold);--ok:var(--success);--bad:var(--danger);--warn:var(--warning)}
+body.dark-mode{color-scheme:dark}
+body.dark-mode{--bg:#14181f;--panel:#1a1e26;--panel-alt:#20252d;--border:#2b3038;--border-strong:#434a54;--text:#e6edf3;--muted:#9ca7b3;--link:#7cb8e8;--primary:#4a90c4;--primary-hover:#5da1d4;--primary-light:#1f2937;--success:#5cb87a;--danger:#e57373;--warning:#d4a843;--input-focus:#7cb8e8;--footer-bg:#0e1218;--footer-text:#b8c0c9;--footer-muted:#7a838d;--shadow-sm:0 1px 2px rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali","Hind Siliguri",Arial,sans-serif;line-height:1.5;min-height:100vh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+a{color:inherit;text-decoration:none}
+main{width:100%;max-width:760px;margin:0 auto;padding:12px 16px 28px;flex:1 0 auto}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:24px 22px;margin-top:10px}
+h1{margin:0;font-size:clamp(22px,5.8vw,30px);font-weight:800;line-height:1.22;letter-spacing:-.2px}
+.sub{margin:12px 0 16px;font-size:clamp(15px,4vw,17px);color:var(--muted)}
+.mu{margin:0;font-size:15px;color:var(--muted)}
+.no{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0 0 18px;min-height:26px}
+.mt{flex:1 1 100%;font-size:15px;font-weight:800}.mt span{font-weight:600;color:var(--muted)}
+.n{font-weight:800;font-size:clamp(18px,5vw,22px);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.d{flex:1 1 100%;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.lk{appearance:none;border:0;background:none;margin:0;padding:8px 4px;min-height:40px;font:inherit;font-size:14px;font-weight:700;color:var(--link);text-decoration:underline;cursor:pointer;touch-action:manipulation}
+.r1{display:grid;grid-template-columns:minmax(104px,150px) minmax(0,1fr);gap:12px}
+.r2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+select,input{display:block;width:100%;min-width:0;height:54px;margin:0;padding:0 16px;border:1px solid var(--fieldb);border-radius:12px;background-color:var(--field);color:var(--text);font:inherit;font-size:17px;-webkit-appearance:none;appearance:none}
+select{padding-right:38px;background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;background-size:15px;text-overflow:ellipsis}
+input::placeholder{color:var(--muted);opacity:1}
+input.up{text-transform:uppercase}input.up::placeholder{text-transform:none}
+select:focus,input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,163,23,.6)}
+.full{margin-top:12px}
+.er{margin:12px 0 0;min-height:20px;font-size:14.5px;font-weight:600;color:var(--bad)}
+.go{appearance:none;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:12px;background:var(--brand);color:#fff;font:inherit;font-weight:800;font-size:17px;min-height:54px;padding:0 30px;margin:10px 0 0;cursor:pointer;width:100%}
+.go[disabled]{opacity:.65;cursor:not-allowed}
+.go.gh{background:transparent;color:var(--link);box-shadow:inset 0 0 0 2px var(--link);min-height:46px;padding:0 20px;font-size:15px;width:auto}
+.ok{text-align:center;padding:6px 0 2px}
+.ck{width:60px;height:60px;border-radius:50%;background:var(--ok);color:#fff;display:grid;place-items:center;font-size:32px;margin:0 auto 10px}
+.ok h2{margin:0 0 4px;font-size:20px}
+.rf{display:inline-block;margin:10px 0 4px;padding:6px 14px;border-radius:10px;border:1px solid var(--fieldb);background:var(--field);font:800 19px ui-monospace,Consolas,monospace}
+.hist{margin-top:22px;padding-top:16px;border-top:1px solid var(--border)}
+.hist h3{margin:0 0 8px;font-size:15px;font-weight:800}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14.5px}
+.row small{display:block;color:var(--muted);font-size:12.5px}
+.st{font-size:12.5px;font-weight:800;border:1px solid currentColor;border-radius:999px;padding:2px 10px;color:var(--warn)}
+.st.approved{color:var(--ok)}.st.rejected{color:var(--bad)}
+.acc{margin-top:18px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:14.5px}
+th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--field);font-weight:800}
+td.nn{font-weight:800;white-space:nowrap;user-select:all}
+td .wd{display:block;font-size:12.5px;color:var(--muted)}
+td img.qr{display:block;width:64px;height:64px;margin-top:6px;object-fit:contain;background:#fff;border:1px solid var(--border);cursor:zoom-in}
+.lb{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.8);display:grid;place-items:center;padding:20px}
+.lb img{max-width:100%;max-height:100%;background:#fff;border-radius:12px;padding:10px}
+
+/* ===== header (same look as the main app, simplified) ===== */
+.hdr2{background:var(--panel);color:var(--text);border-bottom:1px solid var(--border);font-size:13px;position:relative;z-index:600;box-shadow:var(--shadow-sm)}
+@media(min-width:1025px){.hdr2{position:sticky;top:0}}
+.hdr2-row{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:6px 12px}
+@media(min-width:700px){.hdr2-row{padding:6px 20px}}
+.hdr2-top{min-height:60px;border-bottom:1px solid var(--border);flex-wrap:nowrap}
+.hdr2-sub{min-height:44px;background:var(--panel-alt);font-size:12px}
+.hdr2-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dcu-brand{display:flex;align-items:center;gap:12px;flex:none;min-width:0;cursor:pointer;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit}
+.dcu-brand b{display:block;font-weight:700;font-size:16.5px;line-height:1.2;color:var(--text)}
+.dcu-brand small{display:block;color:var(--muted);font-size:12.5px;line-height:1.2}
+.dcu-seal-sm{width:42px;height:42px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;letter-spacing:.3px;flex:none}
+.rz-img{display:block;width:auto;max-width:100%;background:#fff;border-radius:10px;box-shadow:0 0 0 1px rgba(15,45,74,.12);flex:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.dcu-brand .rz-hdr{height:46px}
+html:not(.rz-logo-fail) .dcu-brand .rz-hide{display:none}
+.hdr-pill{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+@media(min-width:700px){.hdr-pill{padding:7px 16px}}
+.hdr-pill:active{transform:scale(.96)}
+.hdr-pill i{font-size:12px}
+.hdr-pill-outline{background:transparent;color:var(--text);border-color:var(--border-strong)}
+.hdr-pill-outline i{color:var(--muted)}
+.hdr-pill-outline:hover{background:var(--panel-alt)}
+.hdr-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;background:var(--panel);border:1px solid var(--border);border-radius:8px;color:var(--text);font:600 12px/1.2 inherit;font-family:inherit;cursor:pointer}
+.hdr-chip:hover{background:var(--bg)}
+.hdr-chip i{color:var(--muted);font-size:12px}
+.sec-note{display:inline-flex;align-items:center;gap:7px;color:var(--success);font-weight:700;font-size:12px}
+.dark-toggle-label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;padding:4px 8px;background:var(--panel);border:1px solid var(--border);border-radius:4px}
+.dark-toggle-label:hover{color:var(--text)}
+.dark-toggle-label input[type=checkbox]{display:inline-block;width:14px;height:14px;min-width:14px;padding:0;margin:0;border:0;border-radius:0;background:none;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--gold);cursor:pointer;box-shadow:none}
+.hdr2 :focus-visible{outline:2px solid var(--input-focus);outline-offset:2px}
+@media(max-width:520px){.hdr2-top{flex-wrap:wrap}.hdr-pill{padding:6px 11px;font-size:12.5px}.dcu-brand .rz-hdr{height:40px}.dcu-brand b{font-size:14.5px}}
+
+/* ===== footer (same look as the main app, simplified) ===== */
+.app-footer{background:var(--footer-bg);color:var(--footer-text);display:grid;grid-template-columns:1.5fr .9fr 1fr 1fr;grid-template-areas:"brand legal links social" "contact legal links badges" "copy copy copy toggles";column-gap:40px;row-gap:14px;padding:36px max(20px,calc((100% - 1320px)/2)) 20px;margin-top:30px}
+.dcu-foot-brand{grid-area:brand;display:flex;align-items:center;gap:12px}
+.dcu-foot-brand .rz-foot{height:50px}
+.dcu-foot-brand .dcu-seal-sm{background:#fff;color:#1f2328}
+.dcu-foot-brand b{display:block;font-size:18px;font-weight:700;color:#fff;line-height:1.2}
+.dcu-foot-brand small{color:var(--footer-muted);font-size:13px}
+.footer-links,.footer-legal-col,.footer-social,.footer-badges{display:flex;flex-wrap:wrap;align-content:flex-start}
+.footer-links::before,.footer-legal-col::before,.footer-social::before,.footer-badges::before{flex-basis:100%;font-size:16px;font-weight:700;color:#fff;margin-bottom:4px}
+.footer-links{grid-area:links;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:6px}
+.footer-links::before{content:"Explore";flex-basis:auto}
+.footer-legal-col{grid-area:legal;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:6px}
+.footer-legal-col::before{content:"Legal";flex-basis:auto}
+.footer-links a,.footer-legal-col a{color:var(--footer-text);font-size:14.5px;font-weight:500}
+.footer-links a:hover,.footer-legal-col a:hover{color:#fff}
+.footer-contact{grid-area:contact;display:flex;flex-direction:column;align-items:flex-start;gap:8px;font-size:14px;color:var(--footer-text)}
+.footer-contact i{color:var(--gold);margin-right:6px}
+.footer-contact a{color:inherit;font-weight:700;text-decoration:underline}
+.footer-social{grid-area:social;gap:12px 16px;font-size:16px}
+.footer-social::before{content:"Follow us"}
+.footer-social a{color:var(--footer-muted);transition:color .15s,transform .15s}
+.footer-social a:hover{color:#fff;transform:translateY(-2px)}
+.footer-badges{grid-area:badges;gap:8px}
+.footer-badges::before{content:"Services"}
+.badge{color:var(--footer-muted);background:rgba(255,255,255,.06);font-size:12px;padding:3px 10px;border-radius:999px}
+.badge a{color:var(--success)}
+.footer-copy{grid-area:copy;font-size:13.5px;color:var(--footer-muted);align-self:center}
+.footer-copy a{color:var(--gold);font-weight:600}
+.footer-copy a:hover{color:#fff}
+.dcu-foot-toggles{grid-area:toggles;display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.dcu-foot-toggles button{min-height:34px;padding:0 14px;border:1px solid rgba(255,255,255,.3);border-radius:999px;background:transparent;color:#fff;font:500 13px/1 inherit;font-family:inherit;cursor:pointer}
+.dcu-foot-toggles button:hover{background:rgba(255,255,255,.12)}
+html[lang="bn"] .footer-links::before{content:"অন্বেষণ"}
+html[lang="bn"] .footer-legal-col::before{content:"আইনি"}
+html[lang="bn"] .footer-social::before{content:"আমাদের অনুসরণ করুন"}
+html[lang="bn"] .footer-badges::before{content:"সেবা"}
+@media(max-width:900px){.app-footer{grid-template-columns:1fr 1fr;grid-template-areas:"brand brand" "contact contact" "legal legal" "links social" "badges badges" "copy copy" "toggles toggles";padding:28px 20px 18px}.dcu-foot-toggles{justify-content:flex-start}}
+@media(max-width:480px){.app-footer{grid-template-columns:1fr;grid-template-areas:"brand" "contact" "legal" "links" "social" "badges" "copy" "toggles"}}
+@media(max-width:340px){.r2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.card{padding:20px 16px;border-radius:18px}.r1{grid-template-columns:minmax(0,1fr)}}
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"></noscript>
+</head>
+<body>
+<script>try{if(localStorage.getItem("roza_darkmode")==="true")document.body.classList.add("dark-mode")}catch(e){}</script>
+<header class="hdr2">
+  <div class="hdr2-row hdr2-top">
+    <a class="dcu-brand" href="/" title="Home"><img class="rz-img rz-hdr" id="logoH" alt="Roza Gift Corner &amp; Electric" decoding="async"><span class="rz-hide"><b>Roza Gift Corner &amp; Electric</b><small>RGCE SparkDesk</small></span></a>
+    <div class="hdr2-group">
+      <a class="hdr-pill hdr-pill-outline" href="/" title="Home"><i class="fas fa-house" aria-hidden="true"></i><span class="hp-t" data-t="hHome">Home</span></a>
+      <a class="hdr-pill hdr-pill-outline" href="https://farhanshiyam.github.io/shop/" title="Our online shop"><i class="fas fa-store" aria-hidden="true"></i><span class="hp-t" data-t="hShop">Online Shop</span></a>
+    </div>
+  </div>
+  <div class="hdr2-row hdr2-sub">
+    <div class="hdr2-group"><span class="sec-note"><i class="fas fa-lock" aria-hidden="true"></i><span data-t="hSecure">Secure payment</span></span></div>
+    <div class="hdr2-group">
+      <button type="button" class="hdr-chip" id="langBtn" title="Language / ভাষা" aria-label="Language / ভাষা">বাংলা</button>
+      <label class="dark-toggle-label"><input type="checkbox" id="darkToggle"> <span data-t="dark">Dark</span></label>
+    </div>
+  </div>
+</header>
+<main><section class="card" id="pay" aria-live="polite"></section></main>
+<footer class="app-footer">
+  <div class="dcu-foot-brand"><img class="rz-img rz-foot" id="logoF" alt="Roza Gift Corner &amp; Electric" decoding="async"><div><b>Roza Gift Corner &amp; Electric</b><small>RGCE SparkDesk</small></div></div>
+  <div class="footer-links">
+    <a href="/" data-t="hHome">Home</a>
+    <a href="https://farhanshiyam.github.io/shop/" data-t="hShop">Online Shop</a>
+    <a href="https://farhanshiyam.github.io/due-checker/" data-t="fDue">Due Check</a>
+    <a href="https://farhanshiyam.github.io/due-checker/live-chat" data-t="fChat">Live Chat</a>
+  </div>
+  <div class="footer-legal-col"><a href="/terms" data-t="fTerms">Terms &amp; Conditions</a></div>
+  <div class="footer-contact">
+    <span><i class="fas fa-phone"></i> +8801715986646</span>
+    <span><i class="fas fa-map-marker-alt"></i> Moshjid Market, Naohata Mor, Mohadevpur, Naogaon</span>
+    <span><i class="fas fa-clock"></i> 8:00 AM – 10:00 PM</span>
+  </div>
+  <div class="footer-social">
+    <a href="https://web.facebook.com/profile.php?id=61569560136374" target="_blank" rel="noopener" title="Facebook"><i class="fab fa-facebook"></i></a>
+    <a href="https://wa.me/8801715986646" target="_blank" rel="noopener" title="WhatsApp"><i class="fab fa-whatsapp"></i></a>
+    <a href="https://www.instagram.com/roza_gift_corner/" target="_blank" rel="noopener" title="Instagram"><i class="fab fa-instagram"></i></a>
+    <a href="https://www.youtube.com/@Rozagiftcornerandelectric" target="_blank" rel="noopener" title="YouTube"><i class="fab fa-youtube"></i></a>
+  </div>
+  <div class="footer-badges">
+    <span class="badge">SSL</span>
+    <span class="badge">Cloud Sync</span>
+    <span class="badge"><a href="https://farhanshiyam.github.io/rozagiftcorner-backup/" target="_blank" rel="noopener">Android App</a></span>
+  </div>
+  <div class="footer-copy">© 2026 Roza Gift Corner &amp; Electric | Powered by <a href="https://web.facebook.com/farhanshiyam" target="_blank" rel="noopener">Farhan Tanzid Shiyam</a></div>
+  <div class="dcu-foot-toggles">
+    <button type="button" id="footDark">◐ <span data-t="dark">Dark</span></button>
+    <button type="button" data-l="bn">বাংলা</button>
+    <button type="button" data-l="en">English</button>
+  </div>
+</footer>
+
+<script>
+(function () {
+  /* Same Firebase project + same "payments" collection as the main RGCE SparkDesk app, so every submission
+     lands in the same place and is approved from the admin panel exactly like a payment sent from the main app.
+     (This is the public web key; access is controlled by your Firestore rules, not by hiding this key.) */
+  var KEY = 'AIzaSyCZOUCY2_19d6g5pnuVmEi1prfc-wBeN9w', PROJ = 'rgce-sparkdesk-2';
+  var FSB = 'https://firestore.googleapis.com/v1/projects/' + PROJ + '/databases/(default)/documents';
+
+  var TXT = {
+    en: { hHome: 'Home', hShop: 'Online Shop', hSecure: 'Secure payment', dark: 'Dark', fDue: 'Due Check', fChat: 'Live Chat', fTerms: 'Terms & Conditions', t: 'Pay by bKash, Nagad, Rocket or Upay', sub: 'Send money to the shop number, then submit your TrxID. We verify and approve it.',
+      method: 'Payment method', trx: 'TrxID', name: 'Your name (optional)', phone: 'Your mobile number', amount: 'Amount (৳)', submit: 'Submit TrxID', sending: 'Sending...', copy: 'Copy', copied: 'Copied', qr: 'Show QR',
+      load: 'Loading payment details...', err: 'Payment details could not be loaded right now. Please try again later.', retry: 'Try again',
+      off: 'Online payment submission is not open right now. Please contact the shop.', none: 'No payment method is available yet. Please contact the shop.',
+      bank: 'Bank', branch: 'Branch', routing: 'Routing', holder: 'Account name',
+      accT: 'All payment accounts', tMethod: 'Method', tNumber: 'Payment number', tName: 'Account name', tDetails: 'Details', tCopy: 'Copy',
+      eMethod: 'Choose how you paid.', eTrx: 'Enter a valid TrxID (6 to 30 letters or numbers).', ePhone: 'Enter a valid mobile number (01XXXXXXXXX).', eAmt: 'Enter the amount you paid.', eMin: 'Minimum amount is ৳{n}.',
+      eDup: 'You already submitted this TrxID.', eRate: 'Too many submissions. Please try again later.', eNet: 'Could not send. Check your internet and try again.', ePerm: 'Could not send. Check that your phone date and time are correct, then try again.',
+      okH: 'Payment submitted', okP: 'Your payment is waiting for verification. The shop will approve it after checking your TrxID.', ref: 'Reference', another: 'Submit another payment',
+      mine: 'My submitted payments', refresh: 'Refresh status', checking: 'Checking...', sOk: 'Status updated.', sErr: 'Could not check the status right now. Please try again.', pending: 'Pending', approved: 'Approved', rejected: 'Rejected', lang: 'বাংলা' },
+    bn: { hHome: 'হোম', hShop: 'অনলাইন শপ', hSecure: 'নিরাপদ পেমেন্ট', dark: 'ডার্ক', fDue: 'বকেয়া চেক', fChat: 'লাইভ চ্যাট', fTerms: 'শর্তাবলী', t: 'বিকাশ, নগদ, রকেট বা উপায়ে পেমেন্ট করুন', sub: 'দোকানের নম্বরে টাকা পাঠিয়ে আপনার TrxID জমা দিন। আমরা যাচাই করে অ্যাপ্রুভ করব।',
+      method: 'পেমেন্ট মেথড', trx: 'TrxID', name: 'আপনার নাম (ঐচ্ছিক)', phone: 'আপনার মোবাইল নম্বর', amount: 'টাকার পরিমাণ (৳)', submit: 'TrxID জমা দিন', sending: 'পাঠানো হচ্ছে...', copy: 'কপি', copied: 'কপি হয়েছে', qr: 'QR দেখুন',
+      load: 'পেমেন্টের তথ্য লোড হচ্ছে...', err: 'এখন পেমেন্টের তথ্য লোড করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।', retry: 'আবার চেষ্টা করুন',
+      off: 'অনলাইন পেমেন্ট জমা এখন বন্ধ আছে। দোকানে যোগাযোগ করুন।', none: 'এখনো কোনো পেমেন্ট মেথড দেওয়া হয়নি। দোকানে যোগাযোগ করুন।',
+      bank: 'ব্যাংক', branch: 'শাখা', routing: 'রাউটিং', holder: 'অ্যাকাউন্টের নাম',
+      accT: 'সব পেমেন্ট অ্যাকাউন্ট', tMethod: 'মেথড', tNumber: 'পেমেন্ট নম্বর', tName: 'অ্যাকাউন্টের নাম', tDetails: 'বিবরণ', tCopy: 'কপি',
+      eMethod: 'কীভাবে পেমেন্ট করেছেন তা বেছে নিন।', eTrx: 'সঠিক TrxID লিখুন (৬ থেকে ৩০টি অক্ষর বা সংখ্যা)।', ePhone: 'সঠিক মোবাইল নম্বর লিখুন (01XXXXXXXXX)।', eAmt: 'কত টাকা পাঠিয়েছেন তা লিখুন।', eMin: 'সর্বনিম্ন পরিমাণ ৳{n}।',
+      eDup: 'এই TrxID আপনি আগেই জমা দিয়েছেন।', eRate: 'অনেকবার জমা দেওয়া হয়েছে। পরে আবার চেষ্টা করুন।', eNet: 'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।', ePerm: 'পাঠানো যায়নি। ফোনের তারিখ ও সময় ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।',
+      okH: 'পেমেন্ট জমা হয়েছে', okP: 'আপনার পেমেন্ট যাচাইয়ের অপেক্ষায় আছে। TrxID মিলিয়ে দোকান অ্যাপ্রুভ করবে।', ref: 'রেফারেন্স', another: 'আরেকটি পেমেন্ট জমা দিন',
+      mine: 'আমার জমা দেওয়া পেমেন্ট', refresh: 'স্ট্যাটাস রিফ্রেশ', checking: 'চেক করা হচ্ছে...', sOk: 'স্ট্যাটাস আপডেট হয়েছে।', sErr: 'এখন স্ট্যাটাস চেক করা যাচ্ছে না। আবার চেষ্টা করুন।', pending: 'পেন্ডিং', approved: 'অ্যাপ্রুভড', rejected: 'বাতিল', lang: 'English' }
+  };
+
+  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+  /* same key as the main app, so the language choice carries over (same domain) */
+  function cur() { return ls('rgce_lang') === 'bn' ? 'bn' : 'en'; }
+  function tx(k, r) { var s = (TXT[cur()][k] != null ? TXT[cur()][k] : TXT.en[k]) || k; if (r) for (var x in r) s = s.split('{' + x + '}').join(r[x]); return s; }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+  function fv(v) {
+    if (!v) return null;
+    if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return +v.integerValue; if ('doubleValue' in v) return v.doubleValue;
+    if ('booleanValue' in v) return v.booleanValue; if ('timestampValue' in v) return v.timestampValue; if ('nullValue' in v) return null;
+    if (v.arrayValue) return (v.arrayValue.values || []).map(fv);
+    if (v.mapValue) { var o = {}, f = v.mapValue.fields || {}; for (var k in f) o[k] = fv(f[k]); return o; }
+    return null;
+  }
+  function toObj(d) { var o = {}, f = d.fields || {}; for (var k in f) o[k] = fv(f[k]); o.id = String(d.name || '').split('/').pop(); return o; }
+  function sv(s) { return { stringValue: String(s) }; }
+  function rnd(n) { return Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(n)), function (b) { return (b % 36).toString(36); }).join(''); }
+  function bnDigits(s) { return String(s || '').replace(/[\u09E6-\u09EF]/g, function (d) { return d.charCodeAt(0) - 0x09E6; }); }
+  function money(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+  function mine() { try { var a = JSON.parse(ls('rgce_pay_mine') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+
+  var S = { st: null, loading: false, err: false, method: '', busy: false, done: null, chk: false, sm: '', stat: {}, f: { trx: '', phone: '', amount: '', name: '' }, msg: '' };
+  try { var last = JSON.parse(ls('rgce_pay_last') || 'null'); if (last) { S.f.phone = last.phone || ''; S.f.name = last.name || ''; } } catch (e) {}
+
+  function methods() { return (S.st && S.st.methods) || []; }
+  function curMethod() { var l = methods(); for (var i = 0; i < l.length; i++) if (l[i].id === S.method) return l[i]; return l[0] || null; }
+
+  function numHtml() {
+    var m = curMethod(); if (!m) return '';
+    var kv = function (l, v) { return v ? esc(l) + ': <b>' + esc(v) + '</b>' : ''; }, parts = [];
+    if (m.type === 'bank') parts.push(kv(tx('holder'), m.holder), kv(tx('bank'), m.bank), kv(tx('branch'), m.branch), kv(tx('routing'), m.routing));
+    else if (m.holder) parts.push(kv(tx('holder'), m.holder));
+    if (m.note) parts.push(esc(m.note));
+    parts = parts.filter(Boolean);
+    var d = parts.length ? '<span class="d">' + parts.join(' &middot; ') + '</span>' : '';
+    var mname = String(m.label || m.type || '').trim(), mkind = (m.type !== 'bank' && m.kind) ? String(m.kind).trim() : '';
+    return (mname ? '<span class="mt">' + esc(mname) + (mkind ? ' <span>&middot; ' + esc(mkind) + '</span>' : '') + '</span>' : '')
+      + '<span class="n">' + esc(m.number) + '</span><button type="button" class="lk" data-cp="' + esc(m.number) + '">' + esc(tx('copy')) + '</button>'
+      + (m.qr && /^data:image\//.test(m.qr) ? '<button type="button" class="lk" data-qr="' + esc(m.qr) + '">' + esc(tx('qr')) + '</button>' : '') + d;
+  }
+  function accHtml() {
+    var list = methods(); if (list.length < 2) return '';
+    var rows = list.map(function (m) {
+      var bank = m.type === 'bank', d = '';
+      var kv = function (l, v) { return v ? '<span class="wd">' + esc(l) + ': <b>' + esc(v) + '</b></span>' : ''; };
+      if (bank) d += kv(tx('bank'), m.bank) + kv(tx('branch'), m.branch) + kv(tx('routing'), m.routing);
+      if (m.note) d += '<span class="wd">' + esc(m.note) + '</span>';
+      if (m.qr && /^data:image\//.test(m.qr)) d += '<img class="qr" alt="QR" data-qr="' + esc(m.qr) + '">';
+      return '<tr><td>' + esc(m.label || m.type) + (!bank && m.kind ? '<span class="wd">' + esc(m.kind) + '</span>' : '') + '</td><td class="nn">' + esc(m.number) + '</td><td>' + esc(m.holder || '') + '</td><td>' + d + '</td><td><button type="button" class="lk" data-cp="' + esc(m.number) + '">' + esc(tx('copy')) + '</button></td></tr>';
+    }).join('');
+    return '<div class="acc"><h3 style="margin:0;font-size:15px;font-weight:800">' + esc(tx('accT')) + '</h3><div class="tw"><table><thead><tr><th>' + esc(tx('tMethod')) + '</th><th>' + esc(tx('tNumber')) + '</th><th>' + esc(tx('tName')) + '</th><th>' + esc(tx('tDetails')) + '</th><th>' + esc(tx('tCopy')) + '</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+  }
+  function statLabel(s) { return tx(s === 'approved' || s === 'rejected' ? s : 'pending'); }
+  function mineHtml() {
+    var m = mine().slice(0, 5); if (!m.length) return '';
+    return '<div class="hist"><h3>' + esc(tx('mine')) + '</h3>' + m.map(function (x) {
+      var s = (S.stat[x.id] || { s: 'pending' }).s;
+      return '<div class="row"><span>' + (x.amt ? '৳' + esc(money(x.amt)) + ' ' : '') + '<small>PAY-' + esc(String(x.id).slice(0, 6).toUpperCase()) + ' &middot; TrxID ' + esc(x.trx) + '</small></span><span class="st ' + esc(s) + '">' + esc(statLabel(s)) + '</span></div>';
+    }).join('') + '<button type="button" class="lk" data-x="refresh"' + (S.chk ? ' disabled' : '') + '>' + esc(S.chk ? tx('checking') : tx('refresh')) + '</button>'
+      + (S.sm ? '<p class="' + (S.sm === 'sErr' ? 'er' : 'mu') + '" role="status" style="min-height:0;margin-top:4px">' + esc(tx(S.sm)) + '</p>' : '') + '</div>';
+  }
+  function formHtml() {
+    var f = S.f, cm = curMethod();
+    return '<div class="no" id="no">' + numHtml() + '</div>'
+      + '<form id="form" novalidate autocomplete="off">'
+      + '<div class="r1"><select id="fM" aria-label="' + esc(tx('method')) + '">' + methods().map(function (m) { return '<option value="' + esc(m.id) + '"' + (cm && cm.id === m.id ? ' selected' : '') + '>' + esc(m.label || m.type) + '</option>'; }).join('') + '</select>'
+      + '<input id="fT" class="up" data-f="trx" type="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="30" placeholder="' + esc(tx('trx')) + '" aria-label="' + esc(tx('trx')) + '" value="' + esc(f.trx) + '"></div>'
+      + '<div class="r2"><input id="fP" data-f="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="' + esc(tx('phone')) + '" aria-label="' + esc(tx('phone')) + '" value="' + esc(f.phone) + '">'
+      + '<input id="fA" data-f="amount" type="text" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="' + esc(tx('amount')) + '" aria-label="' + esc(tx('amount')) + '" value="' + esc(f.amount) + '"></div>'
+      + '<input class="full" id="fN" data-f="name" type="text" autocomplete="name" maxlength="80" placeholder="' + esc(tx('name')) + '" aria-label="' + esc(tx('name')) + '" value="' + esc(f.name) + '">'
+      + '<p class="er" id="fE" role="alert">' + esc(S.msg) + '</p>'
+      + '<button type="submit" class="go" id="fGo"' + (S.busy ? ' disabled' : '') + '>' + esc(S.busy ? tx('sending') : tx('submit')) + '</button></form>';
+  }
+  function doneHtml() {
+    var d = S.done;
+    return '<div class="ok"><div class="ck" aria-hidden="true">&#10003;</div><h2>' + esc(tx('okH')) + '</h2><p class="mu">' + esc(tx('okP')) + '</p><div class="rf">' + esc(d.ref) + '</div>'
+      + '<p class="mu">' + (d.amt ? '৳' + esc(money(d.amt)) + ' &middot; ' : '') + 'TrxID ' + esc(d.trx) + '</p>'
+      + '<button type="button" class="go gh" data-x="another">' + esc(tx('another')) + '</button></div>';
+  }
+  function html() {
+    var st = S.st, h = '<h1>' + esc(tx('t')) + '</h1><p class="sub">' + esc(tx('sub')) + '</p>';
+    if (S.loading || (!st && !S.err)) return h + '<p class="mu">' + esc(tx('load')) + '</p>';
+    if (S.err) return h + '<p class="er" role="alert">' + esc(tx('err')) + '</p><button type="button" class="go gh" data-x="retry">' + esc(tx('retry')) + '</button>' + mineHtml();
+    if (!st.methods.length) return h + '<p class="mu">' + esc(tx('none')) + '</p>' + mineHtml();
+    if (S.done) return h + doneHtml() + mineHtml();
+    if (!st.manualOn) return h + '<div class="no" id="no">' + numHtml() + '</div><p class="mu">' + esc(tx('off')) + '</p>' + accHtml() + mineHtml();
+    return h + formHtml() + accHtml() + mineHtml();
+  }
+  function chrome() {
+    document.documentElement.lang = cur();
+    var els = document.querySelectorAll('[data-t]');
+    for (var i = 0; i < els.length; i++) els[i].textContent = tx(els[i].getAttribute('data-t'));
+    $('langBtn').textContent = tx('lang');
+  }
+  /* logo: same file as the main app (roza-logo.png at the site root); falls back to the RGCE seal if missing */
+  function logos() {
+    ['logoH', 'logoF'].forEach(function (id) {
+      var i = $(id); if (!i) return;
+      i.onerror = function () {
+        var f = document.createElement('span'); f.className = 'dcu-seal-sm'; f.textContent = 'RGCE'; f.setAttribute('aria-hidden', 'true');
+        document.documentElement.classList.add('rz-logo-fail'); i.replaceWith(f);
+      };
+      i.src = '/roza-logo.png';
+    });
+  }
+  /* dark mode: same key as the main app, so the choice is shared */
+  function setDark(on) {
+    document.body.classList.toggle('dark-mode', !!on); ls('roza_darkmode', on ? 'true' : 'false');
+    var t = $('darkToggle'); if (t) t.checked = !!on;
+  }
+  function render() { chrome(); $('pay').innerHTML = html(); }
+  function setErr(k, r) { S.msg = tx(k, r); var e = $('fE'); if (e) e.textContent = S.msg; }
+
+  async function loadSettings() {
+    S.loading = true; S.err = false; render();
+    try {
+      var r = await fetch(FSB + '/payment_settings/main?key=' + KEY, { cache: 'no-store' });
+      if (r.status === 404) S.st = { manualOn: false, minAmount: 0, methods: [] };
+      else if (!r.ok) throw new Error('http ' + r.status);
+      else { var o = toObj(await r.json()); S.st = { manualOn: o.manualOn !== false, minAmount: Number(o.minAmount) || 0, methods: (Array.isArray(o.methods) ? o.methods : []).filter(function (m) { return m && m.on !== false && String(m.number || '').trim(); }) }; }
+      if (!curMethod() || S.method !== curMethod().id) S.method = curMethod() ? curMethod().id : '';
+    } catch (e) { S.err = true; }
+    S.loading = false; render();
+  }
+  async function loadStatus(manual) {
+    var m = mine().slice(0, 10); if (!m.length || S.chk) return;
+    S.chk = true; S.sm = ''; if (manual) render();
+    var ok = 0, fail = 0;
+    await Promise.all(m.map(async function (x) {
+      try {
+        var r = await fetch(FSB + '/payments/' + encodeURIComponent(x.id) + '?key=' + KEY, { cache: 'no-store' });
+        if (r.ok) { var o = toObj(await r.json()); S.stat[x.id] = { s: o.status || 'pending' }; ok++; }
+        else if (r.status === 404) ok++; else fail++;
+      } catch (e) { fail++; }
+    }));
+    S.chk = false;
+    if (manual) S.sm = (fail && !ok) ? 'sErr' : 'sOk';
+    if (!S.busy && !(document.activeElement && document.activeElement.matches && document.activeElement.matches('#pay input,#pay select'))) render();
+  }
+  async function submit() {
+    if (S.busy) return;
+    var m = curMethod(), st = S.st;
+    var trx = String(($('fT') || {}).value || '').toUpperCase().replace(/\s+/g, '');
+    var phone = bnDigits(($('fP') || {}).value).replace(/[\s-]/g, '').replace(/^\+?88(?=01)/, '');
+    var amt = parseFloat(bnDigits(($('fA') || {}).value).replace(/[,\s]/g, ''));
+    S.f.trx = ($('fT') || {}).value || ''; S.f.phone = ($('fP') || {}).value || ''; S.f.amount = ($('fA') || {}).value || ''; S.f.name = ($('fN') || {}).value || '';
+    if (!m) return setErr('eMethod');
+    if (!/^[A-Z0-9]{6,30}$/.test(trx)) return setErr('eTrx');
+    if (!/^01[0-9]{9}$/.test(phone)) return setErr('ePhone');
+    if (!(amt > 0) || amt > 10000000) return setErr('eAmt');
+    if (st.minAmount && amt < st.minAmount) return setErr('eMin', { n: st.minAmount });
+    var list = mine();
+    if (list.some(function (x) { return String(x.trx).toUpperCase() === trx; })) return setErr('eDup');
+    var rl = []; try { rl = JSON.parse(ls('rgce_pay_rl') || '[]').filter(function (t) { return Date.now() - t < 3600000; }); } catch (e) {}
+    if (rl.length >= 5) return setErr('eRate');
+    S.msg = ''; S.busy = true; var go = $('fGo'); if (go) { go.disabled = true; go.textContent = tx('sending'); } var er = $('fE'); if (er) er.textContent = '';
+    var id = rnd(20), dev = ls('rgce_pay_dev'); if (!dev) { dev = rnd(12); ls('rgce_pay_dev', dev); }
+    var name = (S.f.name.trim() || phone).slice(0, 80);
+    /* identical field set to the main app's payment form */
+    var fields = { name: sv(name), phone: sv(phone), amount: Number.isInteger(amt) ? { integerValue: String(amt) } : { doubleValue: amt }, method: sv(m.type), methodLabel: sv(String(m.label || m.type).slice(0, 60)), trxId: sv(trx), sender: sv(phone), status: sv('pending'), at: { timestampValue: new Date().toISOString() }, dev: sv(dev) };
+    var fail = function (k) { S.busy = false; var g = $('fGo'); if (g) { g.disabled = false; g.textContent = tx('submit'); } setErr(k); };
+    try {
+      var r = await fetch(FSB + '/payments?documentId=' + encodeURIComponent(id) + '&key=' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields: fields }) });
+      if (!r.ok) return fail(r.status === 403 ? 'ePerm' : 'eNet');
+      list.unshift({ id: id, amt: amt, trx: trx, at: Date.now() }); ls('rgce_pay_mine', JSON.stringify(list.slice(0, 20)));
+      rl.push(Date.now()); ls('rgce_pay_rl', JSON.stringify(rl)); ls('rgce_pay_last', JSON.stringify({ name: S.f.name.trim(), phone: phone }));
+      S.stat[id] = { s: 'pending' }; S.done = { ref: 'PAY-' + id.slice(0, 6).toUpperCase(), amt: amt, trx: trx };
+      S.f.trx = ''; S.f.amount = ''; S.busy = false; render();
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+    } catch (e) { fail('eNet'); }
+  }
+  function copyTxt(t, btn) {
+    var ok = function () { if (btn) { btn.textContent = tx('copied'); setTimeout(function () { btn.textContent = tx('copy'); }, 1400); } };
+    function fb() { var a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) {} a.remove(); }
+    try { navigator.clipboard.writeText(t).then(ok, fb); } catch (e) { fb(); }
+  }
+
+  var box = $('pay');
+  box.addEventListener('click', function (e) {
+    var t = e.target; if (!t.closest) return;
+    var b = t.closest('[data-cp]'); if (b) return copyTxt(b.getAttribute('data-cp'), b);
+    b = t.closest('[data-qr]'); if (b) { var lb = document.createElement('div'); lb.className = 'lb'; lb.innerHTML = '<img alt="QR" src="' + esc(b.getAttribute('data-qr')) + '">'; lb.addEventListener('click', function () { lb.remove(); }); document.body.appendChild(lb); return; }
+    b = t.closest('[data-x]'); if (!b) return;
+    var x = b.getAttribute('data-x');
+    if (x === 'retry') loadSettings(); else if (x === 'another') { S.done = null; S.msg = ''; render(); } else if (x === 'refresh') loadStatus(true);
+  });
+  box.addEventListener('input', function (e) { var k = e.target && e.target.getAttribute && e.target.getAttribute('data-f'); if (k) S.f[k] = e.target.value; });
+  box.addEventListener('change', function (e) { if (e.target && e.target.id === 'fM') { S.method = e.target.value; var n = $('no'); if (n) n.innerHTML = numHtml(); S.msg = ''; var er = $('fE'); if (er) er.textContent = ''; } });
+  box.addEventListener('submit', function (e) { if (e.target && e.target.id === 'form') { e.preventDefault(); submit(); } });
+  $('langBtn').addEventListener('click', function () { ls('rgce_lang', cur() === 'bn' ? 'en' : 'bn'); render(); });
+  $('darkToggle').addEventListener('change', function (e) { setDark(e.target.checked); });
+  $('footDark').addEventListener('click', function () { setDark(!document.body.classList.contains('dark-mode')); });
+  Array.prototype.forEach.call(document.querySelectorAll('.dcu-foot-toggles [data-l]'), function (b) { b.addEventListener('click', function () { ls('rgce_lang', b.getAttribute('data-l')); render(); }); });
+  window.addEventListener('storage', function (ev) { if (ev.key === 'roza_darkmode') setDark(ev.newValue === 'true'); });
+  $('darkToggle').checked = document.body.classList.contains('dark-mode');
+  logos();
+  window.addEventListener('storage', function (ev) { if (ev.key === 'rgce_lang') render(); });
+
+  render(); loadSettings().then(function () { loadStatus(); });
+})();
+</script>
+</body>
+</html>
