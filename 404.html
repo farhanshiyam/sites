@@ -563,9 +563,6 @@ gap: 10px; margin: 1px 0;
 .sidebar-item:hover { background: var(--panel-alt); border-left-color: var(--border-strong); }
 .sidebar-item.active { background: var(--primary-light); border-left-color: var(--primary); font-weight: 600; color: var(--primary); }
 .sidebar-item.active i { color: var(--primary); }
-.sidebar-item.danger { color: var(--danger); }
-.sidebar-item.danger i { color: var(--danger); }
-.sidebar-item.danger:hover { background: var(--danger-bg); border-left-color: var(--danger); }
 .sidebar-item[data-action="refreshFromCloud"] i { color: var(--link); }
 .sidebar-item[data-action="createInvoice"] i { color: #1f4e79; }
 .sidebar-footer {
@@ -2067,12 +2064,6 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         <div class="sidebar-item" data-action="createInvoice"><i class="fas fa-file-invoice"></i><span class="sidebar-label">Create Invoice</span></div>
         <div class="sidebar-item" data-action="allInvoices"><i class="fas fa-list-alt"></i><span class="sidebar-label">All Invoices</span></div>
         </div>
-        <div class="sidebar-group" style="--n:4"><div class="sidebar-section-title">Tools &amp; Settings</div>
-        <div class="sidebar-item" data-action="clearNotes"><i class="fas fa-sticky-note"></i><span class="sidebar-label">Clear Notes</span></div>
-        <div class="sidebar-item" data-action="clearAmountsSource"><i class="fas fa-coins"></i><span class="sidebar-label">Clear Amounts by Source</span></div>
-        <div class="sidebar-item" data-action="clearAllAmounts"><i class="fas fa-calculator"></i><span class="sidebar-label">Clear All Amounts</span></div>
-        <div class="sidebar-item danger" data-action="clearAllData"><i class="fas fa-trash-alt"></i><span class="sidebar-label">Clear ALL Data</span></div>
-        </div>
         <div class="sidebar-group" style="--n:2"><div class="sidebar-section-title">Information</div>
         <div class="sidebar-item" data-action="shopDetails"><i class="fas fa-store"></i><span class="sidebar-label">Shop Details</span></div>
         <div class="sidebar-item" data-action="developerInfo"><i class="fas fa-code"></i><span class="sidebar-label">Developer Info</span></div>
@@ -2612,8 +2603,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
        These values are only ROLE NAMES. The real passwords are stored as salted PBKDF2 hashes
        in the private Firestore document  private_config/<uid>  and verified from the cloud. */
     const ADMIN_PASSWORDS = {
-      clearNotes: "admin", clearAmounts: "admin", clearData: "danger",
-      summaryAccess: "admin", deleteCustomer: "admin"
+      summaryAccess: "admin"
     };
     /* Address of the separate Admin site (same domain, different folder/repo). Change here only. */
     const RGCE_ADMIN_URL = "https://farhanshiyam.github.io/rgce-admin/";
@@ -7966,7 +7956,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       renderTxnStats, renderTxnTable, printTransactionStatement,
       syncToGoogleSheets, pullFromGoogleSheets, sendTelegramBackup,
       updateTelegramStatus, openBackupRestoreModal, openTelegramSetup,
-      openClearBySourceModal, promptPassword,
+      promptPassword,
       getCurrentUser: () => currentUser,
       cloudPush, getCustomers: () => customers,
       setCustomers: (arr) => { customers = arr; },
@@ -8212,37 +8202,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       document.getElementById('closeLiveStatsBtn').addEventListener('click', closeModal);
     }
 
-    function promptPassword(title, role, callback) {
-      if (role !== 'danger') { rgceGate(callback); return; }   // one footer password for everything except Clear ALL Data
-      const body = `
-        <div class="form-group">
-          <label>Password <span class="required">*</span></label>
-          <input type="text" class="modal-password-input rgce-secret" id="promptPasswordInput" name="rgce_f_prompt" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
-          <div class="password-error" id="promptPasswordError">Incorrect password.</div>
-        </div>
-      `;
-      const footer = `<button class="btn" id="cancelPwdBtn">Cancel</button><button class="btn btn-primary" id="promptPasswordSubmit">Submit</button>`;
-      openModal(title, body, footer);
-      document.getElementById('cancelPwdBtn').addEventListener('click', closeModal);
-      const submit = document.getElementById('promptPasswordSubmit');
-      submit.addEventListener('click', async () => {
-        const errEl = document.getElementById('promptPasswordError');
-        const val = document.getElementById('promptPasswordInput').value;
-        submit.disabled = true;
-        const r = await rgceVerifyPassword(role, val);
-        submit.disabled = false;
-        if (r === 'ok') { closeModal(); callback(); }
-        else if (r === 'nosetup') { closeModal(); rgceUnlockMode = 'setup'; rgceRenderUnlock(); rgceGate(() => {}); }
-        else { errEl.textContent = rgceVerifyMsg(r); errEl.classList.add('visible'); }
-      });
-      setTimeout(() => {
-        const inp = document.getElementById('promptPasswordInput');
-        if (inp) {
-          inp.focus();
-          inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit.click(); });
-        }
-      }, 100);
-    }
+    function promptPassword(title, role, callback) { rgceGate(callback); }   // one footer password for every protected feature
 
     function openBackupRestoreModal() {
       rgceSetModal('backup');
@@ -8306,41 +8266,6 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           }
         };
         reader.readAsText(file);
-      });
-    }
-
-    function openClearBySourceModal() {
-      rgceSetModal('clear-amounts-by-source');
-      const sources = [...new Set(customers.map(c => c.source).filter(Boolean))];
-      const body = `
-        <div style="margin-bottom:10px;">
-          <label><input type="checkbox" id="selectAllSources"> Select All</label>
-        </div>
-        <div id="sourceCheckboxes">
-          ${sources.map(s => `<label style="display:block;padding:6px 0;"><input type="checkbox" class="source-checkbox" value="${s}"> Source ${s}</label>`).join('')}
-        </div>
-        <div id="clearPreview" class="info-box" style="margin-top:14px;"></div>
-      `;
-      const footer = `<button class="btn" id="cancelClearSrcBtn">Cancel</button><button class="btn btn-danger" id="confirmClearSourceBtn">Clear Selected</button>`;
-      openModal('Clear Amounts by Source', body, footer);
-      document.getElementById('cancelClearSrcBtn').addEventListener('click', closeModal);
-      function updatePreview() {
-        const checked = [...document.querySelectorAll('.source-checkbox:checked')].map(cb => cb.value);
-        const affected = customers.filter(c => checked.includes(c.source));
-        const totalDue = affected.reduce((s, c) => s + (c.due || 0), 0);
-        const totalPaid = affected.reduce((s, c) => s + (c.paid || 0), 0);
-        document.getElementById('clearPreview').textContent = `${affected.length} customers affected – Due: ${formatMoneyOrZero(totalDue)}, Paid: ${formatMoneyOrZero(totalPaid)}`;
-      }
-      document.querySelectorAll('.source-checkbox').forEach(cb => cb.addEventListener('change', updatePreview));
-      document.getElementById('selectAllSources').addEventListener('change', (e) => {
-        document.querySelectorAll('.source-checkbox').forEach(cb => cb.checked = e.target.checked);
-        updatePreview();
-      });
-      document.getElementById('confirmClearSourceBtn').addEventListener('click', () => {
-        const checked = [...document.querySelectorAll('.source-checkbox:checked')].map(cb => cb.value);
-        customers.forEach(c => { if (checked.includes(c.source)) { c.due = 0; c.paid = 0; c.transactionHistory = []; } });
-        saveData(); renderTable(); closeModal();
-        showToast('Amounts cleared for selected sources.', 'success');
       });
     }
 
@@ -8615,60 +8540,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       document.getElementById('fullscreenSheetBtn').addEventListener('click', () => { window.open(SHEET_EDIT_URL, '_blank', 'width=1200,height=800'); });
     }
 
-    /* ===== Extra password for confidential Tools & Settings actions =====
-       Asked EVERY time (never remembered), even when logged in with the master password and unlocked.
-       Only a salted PBKDF2 hash is kept here, not the password itself. To protect more actions, add them to RGCE_TOOLS_LOCKED. */
-    const RGCE_TOOLS_LOCKED = { clearNotes: 'Clear Notes', clearAmountsSource: 'Clear Amounts by Source', clearAllAmounts: 'Clear All Amounts', clearAllData: 'Clear ALL Data' };
-    const RGCE_TOOLS_PW = { salt: 'k/9NkBpUKsZIgDBLyiR/Lg==', iter: 150000, hash: 'o7wrItUL8dih7h6NzcpnmMTh7KVdJR/zf4rOP9OGXEo=' };
-    let rgceToolsFails = 0, rgceToolsLockUntil = 0;
-    function rgceToolsGate(title, cb) {
-      const body = `
-        <div class="warning-box" style="margin-top:0;"><i class="fas fa-shield-halved"></i> Confidential action. Extra security password required.</div>
-        <div class="form-group">
-          <label>Extra password <span class="required">*</span></label>
-          <input type="text" class="modal-password-input rgce-secret" id="toolsPwInput" name="rgce_f_tools" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore data-form-type="other">
-          <div class="password-error" id="toolsPwError">Incorrect password.</div>
-        </div>`;
-      const footer = '<button class="btn" id="toolsPwCancel">Cancel</button><button class="btn btn-primary" id="toolsPwSubmit">Continue</button>';
-      openModal(title, body, footer);
-      document.getElementById('toolsPwCancel').addEventListener('click', closeModal);
-      const submit = document.getElementById('toolsPwSubmit');
-      const errEl = document.getElementById('toolsPwError');
-      const fail = t => { errEl.textContent = t; errEl.classList.add('visible'); errEl.style.display = 'block'; };
-      submit.addEventListener('click', async () => {
-        if (Date.now() < rgceToolsLockUntil) { fail('Too many wrong attempts. Wait 1 minute.'); return; }
-        if (!(window.crypto && crypto.subtle)) { fail('Secure context (https) required.'); return; }
-        submit.disabled = true;
-        let ok = false;
-        try {
-          const typed = document.getElementById('toolsPwInput').value;
-          let cloudCfg = null;
-          try { cloudCfg = await rgceLoadPwCfg(); } catch (e) { cloudCfg = null; }
-          /* Extra password: if it was set from the Admin app (cloud field "tools") use that, otherwise fall back to the built-in one */
-          if (cloudCfg && cloudCfg.tools && cloudCfg.tools.salt && cloudCfg.tools.hash) {
-            ok = (await rgceDerive(typed, cloudCfg.tools.salt, cloudCfg.tools.iter || 150000)) === cloudCfg.tools.hash;
-          } else {
-            ok = (await rgceDerive(typed, RGCE_TOOLS_PW.salt, RGCE_TOOLS_PW.iter)) === RGCE_TOOLS_PW.hash;
-          }
-        } catch (e) { fail('Could not verify.'); submit.disabled = false; return; }
-        submit.disabled = false;
-        if (ok) { rgceToolsFails = 0; closeModal(); cb(); return; }
-        rgceToolsFails++;
-        if (rgceToolsFails >= 5) { rgceToolsLockUntil = Date.now() + 60000; rgceToolsFails = 0; fail('Too many wrong attempts. Wait 1 minute.'); }
-        else { fail('Incorrect password.'); const i = document.getElementById('toolsPwInput'); i.value = ''; i.focus(); }
-      });
-      setTimeout(() => {
-        const inp = document.getElementById('toolsPwInput');
-        if (inp) { inp.focus(); inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit.click(); }); }
-      }, 100);
-    }
-
-    function handleSidebarAction(action, toolsPassed) {
-      if (RGCE_TOOLS_LOCKED[action] && !toolsPassed) {
-        if (!rgceRequireLogin()) return;
-        rgceToolsGate(RGCE_TOOLS_LOCKED[action], () => handleSidebarAction(action, true));
-        return;
-      }
+    function handleSidebarAction(action) {
       if (['refreshFromCloud', 'googleSheets'].indexOf(action) >= 0 && !rgceRequireLogin()) return;
       rgceOnAction(action);
       switch (action) {
@@ -8691,33 +8563,6 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         case 'googleSheets': openGoogleSheetsPanel(); break;
         case 'createInvoice': openInvoiceForm(); break;
         case 'allInvoices': openInvoiceListModal(); break;
-        case 'clearNotes':
-          if (!rgceRequireLogin()) break;
-          promptPassword('Enter password to clear all notes', ADMIN_PASSWORDS.clearNotes, () => {
-            customers.forEach(c => c.note = '');
-            saveData(); renderTable(); showToast('All notes cleared.', 'success');
-          });
-          break;
-        case 'clearAmountsSource':
-          if (!rgceRequireLogin()) break;
-          promptPassword('Enter password', ADMIN_PASSWORDS.clearAmounts, openClearBySourceModal);
-          break;
-        case 'clearAllAmounts':
-          if (!rgceRequireLogin()) break;
-          promptPassword('Enter password to clear all amounts', ADMIN_PASSWORDS.clearAmounts, () => {
-            customers.forEach(c => { c.due = 0; c.paid = 0; c.transactionHistory = []; });
-            saveData(); renderTable(); showToast('All amounts cleared.', 'success');
-          });
-          break;
-        case 'clearAllData':
-          if (!rgceRequireLogin()) break;
-          promptPassword('Enter master password to clear ALL data', ADMIN_PASSWORDS.clearData, () => {
-            customers = [];
-            saveData();
-            refreshAddressFilter(); renderTable();
-            showToast('All cloud data cleared.', 'success');
-          });
-          break;
         case 'shopDetails':
           openModal('Shop Details', `
             <p><strong>Proprietor:</strong> Md. Ziaur Rahman</p>
@@ -8817,13 +8662,13 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       transactionTracking: 'transactions', advancedFilter: 'filter', liveStats: 'live-stats',
       summaryReport: 'summary-report', liveCharts: 'live-charts', backupRestore: 'backup',
       telegramBackup: 'telegram-backup', googleSheets: 'google-sheets', createInvoice: 'invoice',
-      allInvoices: 'invoices', clearNotes: 'clear-notes', clearAmountsSource: 'clear-amounts-by-source',
-      clearAllAmounts: 'clear-all-amounts', clearAllData: 'clear-all-data', shopDetails: 'shop-details',
+      allInvoices: 'invoices',
+      shopDetails: 'shop-details',
       developerInfo: 'developer', help: 'help'
     };
     var RGCE_MODAL_ACTIONS = ['transactionTracking', 'liveStats', 'summaryReport', 'liveCharts', 'backupRestore',
-      'telegramBackup', 'googleSheets', 'allInvoices', 'clearNotes', 'clearAmountsSource', 'clearAllAmounts',
-      'clearAllData', 'shopDetails', 'developerInfo', 'help'];
+      'telegramBackup', 'googleSheets', 'allInvoices',
+      'shopDetails', 'developerInfo', 'help'];
     var RGCE_SLUG_TO_ACTION = {};
     Object.keys(RGCE_SLUGS).forEach(function (a) { RGCE_SLUG_TO_ACTION[RGCE_SLUGS[a]] = a; });
 
@@ -10481,7 +10326,7 @@ background: var(--panel-alt); color: var(--text); font-family: inherit; font-siz
     'After this entry':'এই এন্ট্রির পরে','Full Due':'সম্পূর্ণ বাকি','Amount Received':'গৃহীত টাকা','Due Amount to Add':'যোগ করার বাকি টাকা','Adjustment Amount':'সমন্বয়ের টাকা','Customer paid money now. It reduces the current due.':'কাস্টমার এখন টাকা দিয়েছে। এতে বর্তমান বাকি কমবে।','Add extra due to this customer (for example new goods taken on credit).':'এই কাস্টমারের বাকি বাড়ান (যেমন বাকিতে নতুন মাল নিলে)।','Correct the due amount. Choose Increase or Decrease.':'বাকির হিসাব ঠিক করুন। বৃদ্ধি বা হ্রাস বেছে নিন।',
     'Dashboard':'ড্যাশবোর্ড','Refresh from Cloud':'ক্লাউড থেকে রিফ্রেশ','Transaction Tracking':'লেনদেন ট্র্যাকিং','Advanced Filter':'অ্যাডভান্সড ফিল্টার','Live Stats':'লাইভ পরিসংখ্যান',
     'Reports & Data':'রিপোর্ট ও ডেটা','Summary Report':'সারসংক্ষেপ রিপোর্ট','Live Charts':'লাইভ চার্ট','Print Report':'রিপোর্ট প্রিন্ট','Backup / Restore':'ব্যাকআপ / রিস্টোর','Telegram Backup':'টেলিগ্রাম ব্যাকআপ','Google Sheets Sync':'গুগল শিট সিংক','Customer Data Sheet':'কাস্টমার ডেটা শিট','Sync & Backup':'সিঙ্ক ও ব্যাকআপ','Transactions Ledger':'লেনদেন খাতা',
-    'Invoice System':'ইনভয়েস সিস্টেম','Create Invoice':'ইনভয়েস তৈরি','All Invoices':'সব ইনভয়েস','Tools & Settings':'টুলস ও সেটিংস','Clear Notes':'নোট মুছুন','Clear Amounts by Source':'সোর্স অনুযায়ী টাকা মুছুন','Clear All Amounts':'সব টাকা মুছুন','Clear ALL Data':'সব ডেটা মুছুন',
+    'Invoice System':'ইনভয়েস সিস্টেম','Create Invoice':'ইনভয়েস তৈরি','All Invoices':'সব ইনভয়েস',
     'Information':'তথ্য','Shop Details':'দোকানের তথ্য','Developer Info':'ডেভেলপার তথ্য','Menu':'মেনু','Total:':'মোট:','Dark':'ডার্ক',
     'Refresh':'রিফ্রেশ','Sync':'সিংক','Backup':'ব্যাকআপ','Add Customer':'কাস্টমার যোগ','Logout':'লগআউট','Login':'লগইন','Please login to view your data.':'ডেটা দেখতে অনুগ্রহ করে লগইন করুন।','Language / ভাষা':'ভাষা / Language',
     'Record No.':'রেকর্ড নং','Search':'সার্চ','Type to search by name, phone, address, or source…':'নাম, ফোন, ঠিকানা বা সোর্স দিয়ে খুঁজুন…',
@@ -10489,7 +10334,7 @@ background: var(--panel-alt); color: var(--text); font-family: inherit; font-siz
     'Add New Customer':'নতুন কাস্টমার যোগ করুন','Customer Name':'কাস্টমারের নাম','Phone Number':'ফোন নম্বর','Phone':'ফোন','Address':'ঠিকানা','Source':'সোর্স','Name':'নাম','Status':'অবস্থা','Notes':'নোট','Note':'নোট','Actions':'অ্যাকশন','Action':'অ্যাকশন','SL':'ক্রম',
     'Due':'বাকি','Paid':'পরিশোধিত','Unpaid':'অপরিশোধিত','Partial':'আংশিক','Partial Paid':'আংশিক পরিশোধ','Hidden Due':'গোপন বাকি','Fully Paid':'সম্পূর্ণ পরিশোধ','With Due':'বাকি আছে','Total Due':'মোট বাকি','Total Paid':'মোট পরিশোধ','Current Due':'বর্তমান বাকি','Current Outstanding':'বর্তমান বকেয়া','Net Outstanding':'নিট বকেয়া',
     'Total Customers':'মোট কাস্টমার','Total Invoices':'মোট ইনভয়েস','Total Billed':'মোট বিল','Total Transactions':'মোট লেনদেন','Total':'মোট','TOTAL':'মোট','Subtotal':'উপমোট','Grand Total':'সর্বমোট','Item Total':'আইটেম মোট','Item Discount':'আইটেম ছাড়','Special Discount':'বিশেষ ছাড়','Sub Total':'উপমোট','+/- Rounding':'+/- রাউন্ডিং','Net Payable':'নেট প্রদেয়','NET PAYABLE':'নেট প্রদেয়','Total Savings':'মোট সাশ্রয়','Discount':'ছাড়','Tax':'ট্যাক্স','Avg Due':'গড় বাকি','Percentage':'শতাংশ','Count':'সংখ্যা','Breakdown':'বিশ্লেষণ','Overview':'সারসংক্ষেপ','Trends':'প্রবণতা',
-    'Save Customer':'কাস্টমার সংরক্ষণ','Save Changes':'পরিবর্তন সংরক্ষণ','Save Payment':'পেমেন্ট সংরক্ষণ','Save Invoice':'ইনভয়েস সংরক্ষণ','Save Without Printing':'প্রিন্ট ছাড়া সংরক্ষণ','Save & Print':'সংরক্ষণ ও প্রিন্ট','Cancel':'বাতিল','Close':'বন্ধ','Close Form':'ফর্ম বন্ধ','Back':'পিছনে','Back to Edit':'সম্পাদনায় ফিরুন','Edit':'এডিট','Delete':'ডিলিট','Pay':'পে','Print':'প্রিন্ট','View':'দেখুন','Download':'ডাউনলোড','Restore':'রিস্টোর','Submit':'জমা দিন','Select All':'সব নির্বাচন','Clear Filters':'ফিল্টার মুছুন','Clear Selected':'নির্বাচিত মুছুন','Clear Amounts':'টাকা মুছুন','Clear Note':'নোট মুছুন','Reload Preview':'প্রিভিউ রিলোড',
+    'Save Customer':'কাস্টমার সংরক্ষণ','Save Changes':'পরিবর্তন সংরক্ষণ','Save Payment':'পেমেন্ট সংরক্ষণ','Save Invoice':'ইনভয়েস সংরক্ষণ','Save Without Printing':'প্রিন্ট ছাড়া সংরক্ষণ','Save & Print':'সংরক্ষণ ও প্রিন্ট','Cancel':'বাতিল','Close':'বন্ধ','Close Form':'ফর্ম বন্ধ','Back':'পিছনে','Back to Edit':'সম্পাদনায় ফিরুন','Edit':'এডিট','Delete':'ডিলিট','Pay':'পে','Print':'প্রিন্ট','View':'দেখুন','Download':'ডাউনলোড','Restore':'রিস্টোর','Submit':'জমা দিন','Select All':'সব নির্বাচন','Clear Filters':'ফিল্টার মুছুন','Clear Amounts':'টাকা মুছুন','Clear Note':'নোট মুছুন','Reload Preview':'প্রিভিউ রিলোড',
     'Customer Preview':'কাস্টমার প্রিভিউ','Customer Information':'কাস্টমারের তথ্য','Customer Register':'কাস্টমার রেজিস্টার','All Customers':'সব কাস্টমার','Delete Customer':'কাস্টমার ডিলিট','Delete Invoice':'ইনভয়েস ডিলিট','Receive Payment':'পেমেন্ট গ্রহণ','Payment':'পেমেন্ট','Payment History':'পেমেন্টের ইতিহাস','Payment Method':'পেমেন্ট পদ্ধতি','Payment Note':'পেমেন্টের নোট','Payment Received':'পেমেন্ট প্রাপ্ত','Payments Received':'প্রাপ্ত পেমেন্ট','Paid Amount':'পরিশোধিত টাকা','Paid via':'পরিশোধ মাধ্যম','Due Added':'বাকি যোগ','Due added':'বাকি যোগ','Adjustment':'সমন্বয়','Adjustments':'সমন্বয়','Edit Adjustment':'সমন্বয় এডিট','Increase':'বৃদ্ধি','Decrease':'হ্রাস','Cash':'নগদ','Card':'কার্ড','bKash':'বিকাশ','Nagad':'নগদ (Nagad)','Other':'অন্যান্য','Amount':'টাকার পরিমাণ','Amount in Words':'কথায় টাকা','Date':'তারিখ','Date Added':'যোগের তারিখ','Time':'সময়','Type':'ধরন','History':'ইতিহাস','Details':'বিবরণ','Description':'বিবরণ','Category':'বিভাগ','Method':'পদ্ধতি','Method:':'পদ্ধতি:',
     'Invoice':'ইনভয়েস','INVOICE':'ইনভয়েস','Invoice #':'ইনভয়েস নং','Invoice Number':'ইনভয়েস নম্বর','Invoice Date':'ইনভয়েসের তারিখ','Invoice Preview – ':'ইনভয়েস প্রিভিউ – ','Preview Invoice — ':'ইনভয়েস প্রিভিউ — ','New Invoice':'নতুন ইনভয়েস','Line Items':'আইটেম তালিকা','Add Item':'আইটেম যোগ','Add Row':'সারি যোগ','Item':'আইটেম','Item Description':'আইটেমের বিবরণ','Qty':'পরিমাণ','Unit Price':'একক দাম','Price':'দাম','Bill To':'বিল প্রাপক','Issued By':'প্রদানকারী','Thank you for your business.':'আপনার ব্যবসার জন্য ধন্যবাদ।','Invoice Verification':'ইনভয়েস যাচাই','Invoice deleted.':'ইনভয়েস ডিলিট হয়েছে।','Invoice not found.':'ইনভয়েস পাওয়া যায়নি।','No invoices found.':'কোনো ইনভয়েস পাওয়া যায়নি।',
     'Print Preview – ':'প্রিন্ট প্রিভিউ – ','Print Filtered':'ফিল্টার করা প্রিন্ট','Print Statement':'স্টেটমেন্ট প্রিন্ট','Print Summary':'সারসংক্ষেপ প্রিন্ট','Choose a print format:':'প্রিন্টের ধরন বেছে নিন:','📄 Customer Copy':'📄 কাস্টমার কপি','🏪 Store Copy':'🏪 স্টোর কপি','Manual Report':'ম্যানুয়াল রিপোর্ট','Report':'রিপোর্ট','Live Report':'লাইভ রিপোর্ট','Print failed.':'প্রিন্ট ব্যর্থ হয়েছে।',
@@ -10497,7 +10342,7 @@ background: var(--panel-alt); color: var(--text); font-family: inherit; font-siz
     'Filters applied:':'প্রয়োগ করা ফিল্টার:','Filters cleared.':'ফিল্টার মুছে ফেলা হয়েছে।','From':'থেকে','To':'পর্যন্ত','All':'সব','All Status':'সব অবস্থা','All Types':'সব ধরন','All types':'সব ধরন','— Select —':'— বাছাই করুন —','Search name, action, details…':'নাম, অ্যাকশন, বিবরণ খুঁজুন…','Name, phone, note...':'নাম, ফোন, নোট...','Invoice #, customer name, phone...':'ইনভয়েস নং, কাস্টমারের নাম, ফোন...','Type or select customer...':'কাস্টমার লিখুন বা বাছাই করুন...','Type product name…':'পণ্যের নাম লিখুন…','Any special instructions or terms...':'বিশেষ নির্দেশনা বা শর্ত...',
     'Page size:':'পেজ সাইজ:','Page:':'পেজ:','Showing 0 to 0 of 0 customers':'০ জন কাস্টমারের মধ্যে ০ থেকে ০ দেখানো হচ্ছে',
     'Sign in':'সাইন ইন','Sign in to your account':'আপনার অ্যাকাউন্টে সাইন ইন করুন','Password':'পাসওয়ার্ড','Enter your password':'আপনার পাসওয়ার্ড দিন','Forgot password?':'পাসওয়ার্ড ভুলে গেছেন?','Incorrect password.':'পাসওয়ার্ড ভুল।','Admin Password':'অ্যাডমিন পাসওয়ার্ড','Master Admin':'মাস্টার অ্যাডমিন','Logged out. Device cleared.':'লগআউট হয়েছে। ডিভাইস পরিষ্কার।','Login first.':'আগে লগইন করুন।','Please login first.':'অনুগ্রহ করে আগে লগইন করুন।','Welcome to Roza Gift Corner & Electric':'রোজা গিফট কর্নার অ্যান্ড ইলেকট্রিকে স্বাগতম','Enter your credentials to access your customer register.':'কাস্টমার রেজিস্টারে প্রবেশ করতে তথ্য দিন।','Secured with Firebase Authentication':'ফায়ারবেস অথেন্টিকেশন দ্বারা সুরক্ষিত','Password is verified in the cloud':'পাসওয়ার্ড ক্লাউডে যাচাই হয়','Admin actions need a separate cloud-verified password':'অ্যাডমিন কাজের জন্য আলাদা ক্লাউড-যাচাইকৃত পাসওয়ার্ড লাগে','Encrypted connection (HTTPS)':'এনক্রিপ্টেড সংযোগ (HTTPS)','Customer Management System':'কাস্টমার ম্যানেজমেন্ট সিস্টেম','Due & Billing System':'বাকি ও বিলিং সিস্টেম',
-    'Customer added successfully.':'কাস্টমার সফলভাবে যোগ হয়েছে।','Customer deleted.':'কাস্টমার ডিলিট হয়েছে।','Customer updated.':'কাস্টমার আপডেট হয়েছে।','Customer name is required.':'কাস্টমারের নাম আবশ্যক।','Customer not found.':'কাস্টমার পাওয়া যায়নি।','Payment saved.':'পেমেন্ট সংরক্ষিত হয়েছে।','Payment capped at current due.':'পেমেন্ট বর্তমান বাকির সমান সীমিত করা হয়েছে।','Please enter a valid amount.':'সঠিক টাকার পরিমাণ দিন।','Add at least one item.':'কমপক্ষে একটি আইটেম যোগ করুন।','Note cleared.':'নোট মুছে ফেলা হয়েছে।','All notes cleared.':'সব নোট মুছে ফেলা হয়েছে।','All amounts cleared.':'সব টাকা মুছে ফেলা হয়েছে।','Amounts cleared for selected sources.':'নির্বাচিত সোর্সের টাকা মুছে ফেলা হয়েছে।','All cloud data cleared.':'সব ক্লাউড ডেটা মুছে ফেলা হয়েছে।','Feature coming soon.':'ফিচারটি শীঘ্রই আসছে।','Are you sure you want to clear this note?':'আপনি কি এই নোটটি মুছতে নিশ্চিত?','Are you sure you want to delete':'আপনি কি ডিলিট করতে নিশ্চিত',
+    'Customer added successfully.':'কাস্টমার সফলভাবে যোগ হয়েছে।','Customer deleted.':'কাস্টমার ডিলিট হয়েছে।','Customer updated.':'কাস্টমার আপডেট হয়েছে।','Customer name is required.':'কাস্টমারের নাম আবশ্যক।','Customer not found.':'কাস্টমার পাওয়া যায়নি।','Payment saved.':'পেমেন্ট সংরক্ষিত হয়েছে।','Payment capped at current due.':'পেমেন্ট বর্তমান বাকির সমান সীমিত করা হয়েছে।','Please enter a valid amount.':'সঠিক টাকার পরিমাণ দিন।','Add at least one item.':'কমপক্ষে একটি আইটেম যোগ করুন।','Note cleared.':'নোট মুছে ফেলা হয়েছে।','Feature coming soon.':'ফিচারটি শীঘ্রই আসছে।','Are you sure you want to clear this note?':'আপনি কি এই নোটটি মুছতে নিশ্চিত?','Are you sure you want to delete':'আপনি কি ডিলিট করতে নিশ্চিত',
     'Backup downloaded.':'ব্যাকআপ ডাউনলোড হয়েছে।','Download JSON Backup':'JSON ব্যাকআপ ডাউনলোড','Restore from Backup':'ব্যাকআপ থেকে রিস্টোর','Confirm Restore':'রিস্টোর নিশ্চিত করুন','Invalid backup file.':'ব্যাকআপ ফাইল সঠিক নয়।','Backup Due':'ব্যাকআপ বাকি','No backup copies yet.':'এখনো কোনো ব্যাকআপ কপি নেই।','No customers to backup.':'ব্যাকআপের জন্য কোনো কাস্টমার নেই।','No customers to sync.':'সিংকের জন্য কোনো কাস্টমার নেই।','Google Drive Backup':'গুগল ড্রাইভ ব্যাকআপ','Open Drive Backup':'ড্রাইভ ব্যাকআপ খুলুন','Open Sheet':'শিট খুলুন','Open in Google Sheets':'গুগল শিটে খুলুন','Pull from Sheet':'শিট থেকে আনুন','Live Google Sheet':'লাইভ গুগল শিট','Live Sheet':'লাইভ শিট','Google Sheets not configured.':'গুগল শিট কনফিগার করা হয়নি।','✅ Sheet refreshed.':'✅ শিট রিফ্রেশ হয়েছে।',
     'Cloud Sync':'ক্লাউড সিংক','☁️ Synced to cloud':'☁️ ক্লাউডে সিংক হয়েছে','⚠️ No internet — changes not saved yet':'⚠️ ইন্টারনেট নেই — পরিবর্তন এখনো সংরক্ষিত হয়নি','✅ Latest data loaded from cloud':'✅ ক্লাউড থেকে সর্বশেষ ডেটা লোড হয়েছে','🔄 Updated from cloud':'🔄 ক্লাউড থেকে আপডেট হয়েছে','Refresh already in progress…':'রিফ্রেশ চলছে…','Loading customers from cloud…':'ক্লাউড থেকে কাস্টমার লোড হচ্ছে…','Loading report…':'রিপোর্ট লোড হচ্ছে…','Offline.':'অফলাইন।','Please check your internet connection and try again.':'ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।','Changes are saved in real time.':'পরিবর্তন সাথে সাথে সংরক্ষিত হয়।',
     'Telegram Backup Setup':'টেলিগ্রাম ব্যাকআপ সেটআপ','Bot Token':'বট টোকেন','Chat ID':'চ্যাট আইডি','Auto-detect Chat ID':'চ্যাট আইডি স্বয়ংক্রিয় শনাক্ত','Telegram settings saved.':'টেলিগ্রাম সেটিংস সংরক্ষিত হয়েছে।','Telegram not configured.':'টেলিগ্রাম কনফিগার করা হয়নি।','✅ Telegram backup sent.':'✅ টেলিগ্রাম ব্যাকআপ পাঠানো হয়েছে।','Enter bot token first.':'আগে বট টোকেন দিন।',
