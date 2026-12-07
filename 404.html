@@ -2449,7 +2449,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       <span class="badge">DMCA</span>
       <span class="badge">SSL</span>
       <span class="badge">Cloud Sync</span>
-      <span class="badge"><a href="https://farhanshiyam.github.io/rozagiftcorner-backup/" target="_blank">Android App</a></span>
+      <span class="badge"><a href="https://farhanshiyam.github.io/add-customer/" target="_blank">Android App</a></span>
       <span class="badge" id="liveTimeBadge">--:--:--</span>
     </div>
     <div class="dcu-foot-toggles" data-no-bn>
@@ -2634,6 +2634,51 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       "Naripara, Kh P","Jalalpur","Sardarpara, Kh P","Dewanpara, Kh P","Sharuppur",
       "Kumirpukur","Sonapur","Lolobolo","Vimpur","Munshipara, Kh P","Khalishakuri, Kh P"
     ];
+
+    const FIXED_SOURCE_LIST = ["1","2","3","4","5","6"];
+
+    /* ===== Address / Source dropdown lists =====
+       Managed from the admin app (Customers tab -> "Address & Source lists"), saved in the public doc site_public/form-lists.
+       The two lists above are only the fallback. They are changed IN PLACE, so every place that uses them follows. */
+    (function () {
+      var K = 'rgce_form_lists', REST = 'https://firestore.googleapis.com/v1/projects/rgce-sparkdesk-2/databases/(default)/documents/site_public/form-lists?key=AIzaSyCZOUCY2_19d6g5pnuVmEi1prfc-wBeN9w';
+      function clean(a) { var o = []; (Array.isArray(a) ? a : []).forEach(function (x) { x = String(x == null ? '' : x).trim(); if (x && x !== 'Other' && o.indexOf(x) < 0) o.push(x); }); return o; }
+      function fillSel(id, list) {
+        var sel = document.getElementById(id); if (!sel) return;
+        var cur = sel.value; sel.innerHTML = '';
+        function add(v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }
+        add('', '\u2014 Select \u2014'); list.forEach(function (x) { add(x, x); }); add('Other', 'Other');
+        sel.value = (cur && (list.indexOf(cur) > -1 || cur === 'Other')) ? cur : '';
+      }
+      function set(a, s2, save) {
+        if (!Array.isArray(a) || !Array.isArray(s2)) return;
+        a = clean(a); s2 = clean(s2);
+        FIXED_ADDRESS_LIST.splice(0, FIXED_ADDRESS_LIST.length); a.forEach(function (x) { FIXED_ADDRESS_LIST.push(x); });
+        FIXED_SOURCE_LIST.splice(0, FIXED_SOURCE_LIST.length); s2.forEach(function (x) { FIXED_SOURCE_LIST.push(x); });
+        if (save) { try { localStorage.setItem(K, JSON.stringify({ a: a, s: s2 })); } catch (e) {} }
+        fillSel('custAddress', FIXED_ADDRESS_LIST); fillSel('custSource', FIXED_SOURCE_LIST);
+        try { if (typeof refreshAddressFilter === 'function') refreshAddressFilter(); } catch (e) {}
+      }
+      function arr(f) { return f && f.arrayValue ? (f.arrayValue.values || []).map(function (v) { return v.stringValue; }) : null; }
+      try { var c = JSON.parse(localStorage.getItem(K) || 'null'); if (c) set(c.a, c.s, false); } catch (e) {}
+      function pull() {
+        if (!/^https?:$/.test(location.protocol)) return;
+        fetch(REST, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) { if (d && d.fields) set(arr(d.fields.addr), arr(d.fields.src), true); }).catch(function () {});
+      }
+      pull();
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
+      window.addEventListener('focus', pull); window.addEventListener('online', pull);
+      var live = false;
+      function startLive() {
+        if (live || !window.FB || typeof window.FB.onSnapshot !== 'function') return; live = true;
+        try { window.FB.onSnapshot(window.FB.doc(window.FB.db, 'site_public', 'form-lists'), function (snap) {
+          if (snap && snap.exists()) { var d = snap.data() || {}; set(d.addr, d.src, true); }
+        }, function () { live = false; }); } catch (e) { live = false; }
+      }
+      if (window.FB) startLive(); else window.addEventListener('firebase-ready', startLive, { once: true });
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { fillSel('custAddress', FIXED_ADDRESS_LIST); fillSel('custSource', FIXED_SOURCE_LIST); });
+    })();
 
     /* ===== SHOP INFO: edit address / phone ONLY here (used by invoices, QR reports, public shop page) ===== */
     const SHOP_INFO = {
@@ -5937,7 +5982,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       if (!c) return;
       rgceSetModal('edit/' + rgceEnc(id));
       const isCustomAddress = c.address && !FIXED_ADDRESS_LIST.includes(c.address);
-      const isCustomSource = c.source && !["1","2","3","4","5","6"].includes(c.source);
+      const isCustomSource = c.source && !FIXED_SOURCE_LIST.includes(c.source);
       const body = `
         <div class="form-grid">
           <div class="form-group"><label>Name</label><input type="text" id="editName" value="${c.name || ''}"></div>
@@ -5958,7 +6003,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
             <label>Source</label>
             <select id="editSource">
               <option value="">— Select —</option>
-              ${["1","2","3","4","5","6"].map(s => `<option value="${s}" ${c.source === s ? 'selected' : ''}>${s}</option>`).join('')}
+              ${FIXED_SOURCE_LIST.map(s => `<option value="${s}" ${c.source === s ? 'selected' : ''}>${s}</option>`).join('')}
               <option value="__custom__" ${isCustomSource ? 'selected' : ''}>Other (custom)</option>
             </select>
           </div>
