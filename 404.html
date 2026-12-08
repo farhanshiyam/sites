@@ -22,8 +22,8 @@
     window.__APP_BASE = !http ? '' : (gh ? APP_BASE_GH : '/');
     window.__RGCE_BUILD = 'admin-split-2026-11-07-font';
     /* ---- Roza logo: all Roza logo files live in the logos/ folder next to index.html ---- */
-    window.RZ_LOGO = window.__APP_BASE + 'logos/roza-logo-day.png';
-    window.RZ_LOGO_NIGHT = window.__APP_BASE + 'logos/roza-logo-night.png';
+    window.RZ_LOGO = window.__APP_BASE + 'logos/roza-logo.png';
+    window.RZ_LOGO_NIGHT = window.__APP_BASE + 'logos/roza-logo.png';
     window.RZ_ICON = window.__APP_BASE + 'logos/roza-icon.png';
     /* if the logo file is missing, put the old RGCE text seal back (nothing breaks) */
     window.rzLogoFail = function (i) {
@@ -1384,7 +1384,8 @@ box-shadow:0 0 0 1px rgba(15,45,74,.16)!important;border:0!important;flex:none;-
 </style>
 <style id="rz-logo-image">
 .rz-img{display:block;width:auto;max-width:100%;background:#fff;border-radius:10px;box-shadow:0 0 0 1px rgba(15,45,74,.12);flex:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
-.dcu-brand .rz-hdr{height:46px}
+.dcu-brand .rz-hdr{height:52px}
+@media(max-width:340px){.dcu-brand .rz-hdr{height:42px}}
 html:not(.rz-logo-fail) .dcu-brand .rz-hide{display:none}
 .official-header .rz-hero{height:68px;border-radius:12px}
 .dcu-foot-brand .rz-foot{height:50px}
