@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src https://cdnjs.cloudflare.com; img-src 'self' data:; connect-src https://firestore.googleapis.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-<link rel="preload" href="roza-logo.png" as="image">
+<link rel="preload" href="roza-logo-day.png" as="image">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <script>if(window.top!==window.self){document.documentElement.style.display='none';try{window.top.location.replace(window.self.location.href)}catch(e){}}</script>
@@ -86,8 +86,8 @@ td img.qr{display:block;width:64px;height:64px;margin-top:6px;object-fit:contain
 .dcu-brand b{display:block;font-weight:700;font-size:16.5px;line-height:1.2;color:var(--text)}
 .dcu-brand small{display:block;color:var(--muted);font-size:12.5px;line-height:1.2}
 .dcu-seal-sm{width:42px;height:42px;border-radius:50%;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;letter-spacing:.3px;flex:none}
-.rz-img{display:block;width:auto;max-width:100%;background:#fff;border-radius:10px;box-shadow:0 0 0 1px rgba(15,45,74,.12);flex:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
-.dcu-brand .rz-hdr{height:46px}
+.rz-img{display:block;width:auto;max-width:100%;background:none;border-radius:0;box-shadow:none;object-fit:contain;flex:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+.dcu-brand .rz-hdr{height:52px}
 html:not(.rz-logo-fail) .dcu-brand .rz-hide{display:none}
 .hdr-pill{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer;border:1px solid transparent;white-space:nowrap}
 @media(min-width:700px){.hdr-pill{padding:7px 16px}}
@@ -109,7 +109,7 @@ html:not(.rz-logo-fail) .dcu-brand .rz-hide{display:none}
 /* ===== footer (same look as the main app, simplified) ===== */
 .app-footer{background:var(--footer-bg);color:var(--footer-text);display:grid;grid-template-columns:1.5fr .9fr 1fr 1fr;grid-template-areas:"brand legal links social" "contact legal links badges" "copy copy copy toggles";column-gap:40px;row-gap:14px;padding:36px max(20px,calc((100% - 1320px)/2)) 20px;margin-top:30px}
 .dcu-foot-brand{grid-area:brand;display:flex;align-items:center;gap:12px}
-.dcu-foot-brand .rz-foot{height:50px}
+.dcu-foot-brand .rz-foot{width:48px;height:48px}
 .dcu-foot-brand .dcu-seal-sm{background:#fff;color:#1f2328}
 .dcu-foot-brand b{display:block;font-size:18px;font-weight:700;color:#fff;line-height:1.2}
 .dcu-foot-brand small{color:var(--footer-muted);font-size:13px}
@@ -169,7 +169,7 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
 </header>
 <main><section class="card" id="pay" aria-live="polite"></section></main>
 <footer class="app-footer">
-  <div class="dcu-foot-brand"><img class="rz-img rz-foot" id="logoF" alt="Roza Gift Corner &amp; Electric" decoding="async"><div><b>Roza Gift Corner &amp; Electric</b><small>RGCE SparkDesk</small></div></div>
+  <div class="dcu-foot-brand"><img class="rz-img rz-foot" id="logoF" alt="" aria-hidden="true" decoding="async"><div><b>Roza Gift Corner &amp; Electric</b><small>RGCE SparkDesk</small></div></div>
   <div class="footer-links">
     <a href="https://farhanshiyam.github.io/sites" data-t="hHome">Home</a>
     <a href="https://farhanshiyam.github.io/shop/" data-t="hShop">Online Shop</a>
@@ -339,18 +339,24 @@ html[lang="bn"] .footer-badges::before{content:"সেবা"}
     for (var i = 0; i < els.length; i++) els[i].textContent = tx(els[i].getAttribute('data-t'));
     $('langBtn').textContent = tx('lang');
   }
-  /* logo: roza-logo.png sits in this repo folder (relative path, so it loads under /payment/); icon then RGCE seal as fallbacks */
+  /* logo: header = day logo on light theme, night logo on dark theme (follows the toggle); footer = icon only. Files sit in this folder (relative path). */
   function logos() {
-    ['logoH', 'logoF'].forEach(function (id) {
-      var i = $(id); if (!i) return;
+    var H = $('logoH'), F = $('logoF');
+    function seal(i, flag) {
+      var f = document.createElement('span'); f.className = 'dcu-seal-sm'; f.textContent = 'RGCE'; f.setAttribute('aria-hidden', 'true');
+      if (flag) document.documentElement.classList.add('rz-logo-fail'); i.replaceWith(f);
+    }
+    function hs() { return document.body.classList.contains('dark-mode') ? 'roza-logo-night.png' : 'roza-logo-day.png'; }
+    if (H) {
+      H.onerror = function () { seal(H, true); };
+      H.src = hs();
+      try { new MutationObserver(function () { var s = hs(); if (H.isConnected && H.getAttribute('src') !== s) H.src = s; }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    }
+    if (F) {
       var tried = 0;
-      i.onerror = function () {
-        if (!tried++) { i.src = 'roza-icon-192.png'; i.style.height = i.id === 'logoF' ? '50px' : ''; return; }
-        var f = document.createElement('span'); f.className = 'dcu-seal-sm'; f.textContent = 'RGCE'; f.setAttribute('aria-hidden', 'true');
-        document.documentElement.classList.add('rz-logo-fail'); i.replaceWith(f);
-      };
-      i.src = 'roza-logo.png';
-    });
+      F.onerror = function () { if (!tried++) { F.src = 'roza-icon-192.png'; return; } seal(F, false); };
+      F.src = 'roza-icon.png';
+    }
   }
   /* dark mode: same key as the main app, so the choice is shared */
   function setDark(on) {
