@@ -37,7 +37,7 @@
     };
     document.addEventListener('DOMContentLoaded', function () {
       var imgs = document.querySelectorAll('img[data-rz]');
-      for (var k = 0; k < imgs.length; k++) imgs[k].src = window.RZ_LOGO;
+      for (var k = 0; k < imgs.length; k++) imgs[k].src = imgs[k].getAttribute('data-rz') === 'icon' ? window.RZ_ICON : window.RZ_LOGO;
       /* browser-tab icon + phone home-screen icon: use roza-icon.png only if it really exists */
       var t = new Image();
       t.onload = function () {
@@ -1376,7 +1376,7 @@ box-shadow:0 0 0 1px rgba(15,45,74,.16)!important;border:0!important;flex:none;-
 .dcu-brand .rz-hdr{height:46px}
 html:not(.rz-logo-fail) .dcu-brand .rz-hide{display:none}
 .official-header .rz-hero{height:68px;border-radius:12px}
-.dcu-foot-brand .rz-foot{height:50px}
+.dcu-foot-brand .rz-foot{width:48px;height:48px;border-radius:12px;object-fit:cover}
 html:not(.rz-logo-fail) #authOverlay .auth-brand{flex-direction:column;align-items:center;text-align:center;gap:12px}
 html:not(.rz-logo-fail) #authOverlay .auth-brand-text{align-items:center}
 #authOverlay .rz-auth{height:76px;border-radius:14px}
@@ -2407,7 +2407,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
   </div>
 
   <footer class="app-footer no-print">
-    <div class="dcu-foot-brand" data-no-bn><img class="rz-img rz-foot" data-fc="dcu-seal-sm rgce-logo" alt="Roza Gift Corner &amp; Electric" data-rz decoding="async" onerror="rzLogoFail(this)"><div><b>Roza Gift Corner &amp; Electric</b><small>RGCE SparkDesk</small></div></div>
+    <div class="dcu-foot-brand" data-no-bn><img class="rz-img rz-foot" data-fc="dcu-seal-sm rgce-logo" alt="" aria-hidden="true" data-rz="icon" decoding="async" onerror="if(!this.dataset.t){this.dataset.t='1';this.src=window.RZ_LOGO;}else{rzLogoFail(this);}"><div><b>Roza Gift Corner &amp; Electric</b><small>RGCE SparkDesk</small></div></div>
     <div class="footer-links">
       <a href="#" data-action="dashboard">Dashboard</a>
       <a href="#" data-action="summaryReport">Report</a>
