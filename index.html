@@ -10992,7 +10992,7 @@ html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note-row{padding
   var MON={en:['January','February','March','April','May','June','July','August','September','October','November','December'],
            bn:['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর']};
   var T={
-    en:{notices:'Notices',welcome:'Welcome to Roza Gift Corner & Electric',menu:'Menu',custNav:'Customers',waNav:'WhatsApp',noticeNav:'Notices',shopNav:'Online Shop',shopTop:'Online Shop',servNav:'Services',payNav:'Payment',payChip:'Payment Portal',payT:'Pay by bKash, Nagad, Rocket, Upay or Bank',payP:'See our payment numbers, pay, then submit your TrxID. We verify and approve it.',payBtn:'Open Payment Portal',payQ1:'Payment methods',payQ2:'Submit TrxID',payQ3:'Verify my payment',svcH1:'Service',svcH2:'Details',svcH3:'Action',shopChip:'New \u00b7 Online Shop',shopT:'Shop Online with Roza',shopP:'Browse gifts, electrical items and more right from your phone. Your records here stay saved, so you can come back any time.',shopBtn:'Visit Our Shop',annT:'Our online shop is now open',annGo:'Visit',custBtn:'Customer register',
+    en:{notices:'Notices',welcome:'Welcome to Roza Gift Corner & Electric',menu:'Menu',custNav:'Customers',waNav:'WhatsApp',noticeNav:'Notices',shopNav:'Online Shop',shopTop:'Online Shop',servNav:'Services',payNav:'Payment',payChip:'Payment Portal',payT:'Pay by bKash, Nagad, Rocket, Upay or Bank',payP:'See our payment numbers, pay, then submit your payment details. We verify and approve it.',payBtn:'Open Payment Portal',payQ1:'Payment methods',payQ2:'Submit TrxID',payQ3:'Verify my payment',svcH1:'Service',svcH2:'Details',svcH3:'Action',shopChip:'New \u00b7 Online Shop',shopT:'Shop Online with Roza',shopP:'Browse gifts, electrical items and more right from your phone. Your records here stay saved, so you can come back any time.',shopBtn:'Visit Our Shop',annT:'Our online shop is now open',annGo:'Visit',custBtn:'Customer register',
         tAll:'All',tDue:'Due',tPartial:'Partial paid',tPaid:'Paid',tHidden:'Hidden due',
         ctaT:'Everything for the shop, in one place',ctaP:'Add customers, create invoices and keep backups from this page. The customer register has its own page.',
         addC:'Add customer',newInv:'Create invoice',backup:'Backup / Restore',allInv:'All invoices',dark:'Dark',sysTools:'System tools',
@@ -12635,25 +12635,25 @@ body.dark-mode #rhPay .rzy-go.rzy-gh{color:#8fc3ee;box-shadow:inset 0 0 0 2px #8
   var KEY = 'AIzaSyCZOUCY2_19d6g5pnuVmEi1prfc-wBeN9w', PROJ = 'rgce-sparkdesk-2';
   var FSB = 'https://firestore.googleapis.com/v1/projects/' + PROJ + '/databases/(default)/documents';
   var TXT = {
-    en: { t: 'Pay by bKash, Nagad, Rocket or Upay', sub: 'Send money to the shop number, then submit your TrxID. We verify and approve it.',
-      method: 'Payment method', trx: 'TrxID', phone: 'Your mobile number', amount: 'Amount (৳)', submit: 'Submit TrxID', sending: 'Sending...', copy: 'Copy', copied: 'Copied', qr: 'Show QR',
+    en: { t: 'Pay by bKash, Nagad, Rocket or Upay', sub: 'Send money to the shop number, then submit your payment details. We verify and approve it.',
+      method: 'Payment method', trx: 'TrxID', phone: 'Your mobile number', amount: 'Amount (৳)', submit: 'Submit payment details', sending: 'Sending...', copy: 'Copy', copied: 'Copied', qr: 'Show QR',
       load: 'Loading payment details...', err: 'Payment details could not be loaded right now. Please try again later.', retry: 'Try again',
       off: 'Online payment submission is not open right now. Please contact the shop.', none: 'No payment method is available yet. Please contact the shop.',
       bank: 'Bank', branch: 'Branch', routing: 'Routing', holder: 'Account name',
-      all: 'View all payment accounts', accT: 'Payment accounts', accP: 'Send money to any account below, then submit your TrxID.', tMethod: 'Method', tNumber: 'Payment number', tName: 'Account name', tDetails: 'Details', tCopy: 'Copy', close: 'Close',
+      all: 'View all payment accounts', accT: 'Payment accounts', accP: 'Send money to any account below, then submit your payment details.', tMethod: 'Method', tNumber: 'Payment number', tName: 'Account name', tDetails: 'Details', tCopy: 'Copy', close: 'Close',
       eMethod: 'Choose how you paid.', eTrx: 'Enter a valid TrxID (6 to 30 letters or numbers).', ePhone: 'Enter a valid mobile number (01XXXXXXXXX).', eAmt: 'Enter the amount you paid.', eMin: 'Minimum amount is ৳{n}.',
       eDup: 'You already submitted this TrxID.', eRate: 'Too many submissions. Please try again later.', eNet: 'Could not send. Check your internet and try again.', ePerm: 'Could not send. Check that your phone date and time are correct, then try again.',
-      okH: 'Payment submitted', okP: 'Your payment is waiting for verification. The shop will approve it after checking your TrxID.', ref: 'Reference', another: 'Submit another payment',
+      okH: 'Payment submitted', okP: 'Your payment is waiting for verification. The shop will approve it after checking your payment.', ref: 'Reference', another: 'Submit another payment',
       qT: 'Check payment status', qP: 'Enter the mobile number you used when you submitted the payment. Payments of the last 30 days are shown.', qGo: 'Check status', qNone: 'No payment found for this mobile number in the last 30 days. Please check the number, or contact the shop.', qRate: 'Too many checks. Please wait a minute.', qHelp: 'Facing any problem?', qWa: 'Chat with us on WhatsApp', qMsg: 'Hello, I need help with my payment status.', qHint: 'To see the status later, use "Check payment status" with your mobile number (last 30 days).', checking: 'Checking...', sErr: 'Could not check the status right now. Please try again.', pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
-    bn: { t: 'বিকাশ, নগদ, রকেট বা উপায়ে পেমেন্ট করুন', sub: 'দোকানের নম্বরে টাকা পাঠিয়ে আপনার TrxID জমা দিন। আমরা যাচাই করে অ্যাপ্রুভ করব।',
-      method: 'পেমেন্ট মেথড', trx: 'TrxID', phone: 'আপনার মোবাইল নম্বর', amount: 'টাকার পরিমাণ (৳)', submit: 'TrxID জমা দিন', sending: 'পাঠানো হচ্ছে...', copy: 'কপি', copied: 'কপি হয়েছে', qr: 'QR দেখুন',
+    bn: { t: 'বিকাশ, নগদ, রকেট বা উপায়ে পেমেন্ট করুন', sub: 'দোকানের নম্বরে টাকা পাঠিয়ে আপনার পেমেন্টের তথ্য জমা দিন। আমরা যাচাই করে অ্যাপ্রুভ করব।',
+      method: 'পেমেন্ট মেথড', trx: 'TrxID', phone: 'আপনার মোবাইল নম্বর', amount: 'টাকার পরিমাণ (৳)', submit: 'পেমেন্টের তথ্য জমা দিন', sending: 'পাঠানো হচ্ছে...', copy: 'কপি', copied: 'কপি হয়েছে', qr: 'QR দেখুন',
       load: 'পেমেন্টের তথ্য লোড হচ্ছে...', err: 'এখন পেমেন্টের তথ্য লোড করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।', retry: 'আবার চেষ্টা করুন',
       off: 'অনলাইন পেমেন্ট জমা এখন বন্ধ আছে। দোকানে যোগাযোগ করুন।', none: 'এখনো কোনো পেমেন্ট মেথড দেওয়া হয়নি। দোকানে যোগাযোগ করুন।',
       bank: 'ব্যাংক', branch: 'শাখা', routing: 'রাউটিং', holder: 'অ্যাকাউন্টের নাম',
-      all: 'সব পেমেন্ট অ্যাকাউন্ট দেখুন', accT: 'পেমেন্ট অ্যাকাউন্ট', accP: 'নিচের যেকোনো অ্যাকাউন্টে টাকা পাঠিয়ে আপনার TrxID জমা দিন।', tMethod: 'মেথড', tNumber: 'পেমেন্ট নম্বর', tName: 'অ্যাকাউন্টের নাম', tDetails: 'বিবরণ', tCopy: 'কপি', close: 'বন্ধ করুন',
+      all: 'সব পেমেন্ট অ্যাকাউন্ট দেখুন', accT: 'পেমেন্ট অ্যাকাউন্ট', accP: 'নিচের যেকোনো অ্যাকাউন্টে টাকা পাঠিয়ে আপনার পেমেন্টের তথ্য জমা দিন।', tMethod: 'মেথড', tNumber: 'পেমেন্ট নম্বর', tName: 'অ্যাকাউন্টের নাম', tDetails: 'বিবরণ', tCopy: 'কপি', close: 'বন্ধ করুন',
       eMethod: 'কীভাবে পেমেন্ট করেছেন তা বেছে নিন।', eTrx: 'সঠিক TrxID লিখুন (৬ থেকে ৩০টি অক্ষর বা সংখ্যা)।', ePhone: 'সঠিক মোবাইল নম্বর লিখুন (01XXXXXXXXX)।', eAmt: 'কত টাকা পাঠিয়েছেন তা লিখুন।', eMin: 'সর্বনিম্ন পরিমাণ ৳{n}।',
       eDup: 'এই TrxID আপনি আগেই জমা দিয়েছেন।', eRate: 'অনেকবার জমা দেওয়া হয়েছে। পরে আবার চেষ্টা করুন।', eNet: 'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।', ePerm: 'পাঠানো যায়নি। ফোনের তারিখ ও সময় ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।',
-      okH: 'পেমেন্ট জমা হয়েছে', okP: 'আপনার পেমেন্ট যাচাইয়ের অপেক্ষায় আছে। TrxID মিলিয়ে দোকান অ্যাপ্রুভ করবে।', ref: 'রেফারেন্স', another: 'আরেকটি পেমেন্ট জমা দিন',
+      okH: 'পেমেন্ট জমা হয়েছে', okP: 'আপনার পেমেন্ট যাচাইয়ের অপেক্ষায় আছে। পেমেন্ট মিলিয়ে দোকান অ্যাপ্রুভ করবে।', ref: 'রেফারেন্স', another: 'আরেকটি পেমেন্ট জমা দিন',
       qT: 'পেমেন্টের স্ট্যাটাস দেখুন', qP: 'পেমেন্ট জমা দেওয়ার সময় যে মোবাইল নম্বর দিয়েছিলেন সেটা লিখুন। গত ৩০ দিনের পেমেন্ট দেখা যাবে।', qGo: 'স্ট্যাটাস দেখুন', qNone: 'এই মোবাইল নম্বরে গত ৩০ দিনে কোনো পেমেন্ট পাওয়া যায়নি। নম্বরটা মিলিয়ে দেখুন, বা দোকানে যোগাযোগ করুন।', qRate: 'অনেকবার চেক করা হয়েছে। এক মিনিট পরে চেষ্টা করুন।', qHelp: 'কোনো সমস্যা হচ্ছে?', qWa: 'হোয়াটসঅ্যাপে মেসেজ করুন', qMsg: 'আসসালামু আলাইকুম, আমার পেমেন্টের স্ট্যাটাস নিয়ে সাহায্য দরকার।', qHint: 'পরে স্ট্যাটাস দেখতে "পেমেন্টের স্ট্যাটাস দেখুন" থেকে মোবাইল নম্বর লিখুন (গত ৩০ দিনের)।', checking: 'চেক করা হচ্ছে...', sErr: 'এখন স্ট্যাটাস চেক করা যাচ্ছে না। আবার চেষ্টা করুন।', pending: 'পেন্ডিং', approved: 'অ্যাপ্রুভড', rejected: 'বাতিল' }
   };
   function cur() { try { return localStorage.getItem('rgce_lang') === 'bn' ? 'bn' : 'en'; } catch (e) { return document.documentElement.lang === 'bn' ? 'bn' : 'en'; } }
@@ -12684,7 +12684,7 @@ body.dark-mode #rhPay .rzy-go.rzy-gh{color:#8fc3ee;box-shadow:inset 0 0 0 2px #8
   var KEEP_DAYS = 30, DAY_SLOTS = 35;
   function dayNo(ms) { return Math.floor((ms + 21600000) / 86400000); }   /* Bangladesh day */
   function payId(key, day, n) { return key.slice(0, 3) + ('0' + (day % 1296).toString(36)).slice(-2) + n.toString(36) + key.slice(3); }
-  function maskTrx(t) { t = String(t || ''); return t.length <= 5 ? t : t.slice(0, 2) + '***' + t.slice(-3); }
+  function maskTrx(t) { t = String(t || ''); if (t.indexOf('NOTRX') === 0) return ''; return t.length <= 5 ? t : t.slice(0, 2) + '***' + t.slice(-3); }
   /* reads one day's payment slots: slot 1 first (an empty day costs a single read), then 6 at a time */
   async function readDay(key, day) {
     var out = [], n = 1;
@@ -12730,17 +12730,38 @@ body.dark-mode #rhPay .rzy-go.rzy-gh{color:#8fc3ee;box-shadow:inset 0 0 0 2px #8
       + (m.qr && /^data:image\//.test(m.qr) ? '<button type="button" class="rzy-lk" data-qr="' + esc(m.qr) + '">' + esc(tx('qr')) + '</button>' : '') + d
       + '<button type="button" class="rzy-lk rzy-all" data-x="acc">' + esc(tx('all')) + '</button>';
   }
+  var SLT = {
+    en: { slip: 'View payment slip', h_approved: 'Your payment is confirmed. Thank you!', h_pending: 'Under review. We’ll confirm it shortly.', h_rejected: 'We could not verify this payment. Please contact us.', title: 'Payment Slip', ref: 'Reference', status: 'Status', amount: 'Amount', method: 'Method', phone: 'Mobile number', trx: 'TrxID', date: 'Date & time', print: 'Print / Save as PDF', close: 'Close', note: 'This slip is generated from the shop app.' },
+    bn: { slip: 'পেমেন্ট স্লিপ দেখুন', h_approved: 'আপনার পেমেন্ট নিশ্চিত হয়েছে। ধন্যবাদ!', h_pending: 'যাচাই চলছে। শীঘ্রই নিশ্চিত করা হবে।', h_rejected: 'এই পেমেন্ট যাচাই করা যায়নি। অনুগ্রহ করে যোগাযোগ করুন।', title: 'পেমেন্ট স্লিপ', ref: 'রেফারেন্স', status: 'অবস্থা', amount: 'টাকার পরিমাণ', method: 'মেথড', phone: 'মোবাইল নম্বর', trx: 'TrxID', date: 'তারিখ ও সময়', print: 'প্রিন্ট / PDF সেভ করুন', close: 'বন্ধ করুন', note: 'এই স্লিপটি দোকানের অ্যাপ থেকে তৈরি।' }
+  };
+  function sl(k) { return (SLT[cur()] || SLT.en)[k] || SLT.en[k] || ''; }
+  function openSlip(x) {
+    if (!x) return; var old = $('rzySlip'); if (old) old.remove();
+    var st = x.status === 'approved' || x.status === 'rejected' ? x.status : 'pending', d = x.at ? new Date(x.at) : null, real = String(x.trxId || '').indexOf('NOTRX') === 0 ? '' : x.trxId;
+    function row(k, v) { return v ? '<div class="rzs-r"><span>' + esc(sl(k)) + '</span><b>' + v + '</b></div>' : ''; }
+    var el = document.createElement('div'); el.id = 'rzySlip'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    el.innerHTML = '<div class="rzs-paper"><div class="rzs-brand"><img src="' + esc(window.RZ_ICON || 'roza-icon.png') + '" alt="" onerror="this.style.display=\'none\'"><div><b>Roza</b><small>Gift Corner &amp; Electric</small></div></div>'
+      + '<h3>' + esc(sl('title')) + '</h3><div class="rzs-badge ' + st + '">' + esc(statLabel(st)) + '</div>'
+      + row('amount', x.amount ? '৳' + esc(money(x.amount)) : '') + row('ref', 'PAY-' + esc(String(x.id).slice(0, 6).toUpperCase())) + row('method', esc(x.methodLabel || x.method || '')) + row('phone', esc(x.sender || x.phone || '')) + row('trx', esc(real || '')) + row('date', d && !isNaN(d) ? esc(d.toLocaleString(cur() === 'bn' ? 'bn-BD' : 'en-GB')) : '')
+      + '<p class="rzs-note">' + esc(sl('note')) + '</p>'
+      + '<div class="rzs-act"><button type="button" class="rzs-pr">' + esc(sl('print')) + '</button><button type="button" class="rzs-x">' + esc(sl('close')) + '</button></div></div>';
+    el.addEventListener('click', function (e) { if (e.target === el || e.target.closest('.rzs-x')) el.remove(); else if (e.target.closest('.rzs-pr')) window.print(); });
+    document.body.appendChild(el);
+  }
   function statLabel(s) { return tx(s === 'approved' || s === 'rejected' ? s : 'pending'); }
   function statusHtml() {
     var q = S.q, h = '<div class="rzy-hist"><button type="button" class="rzy-lk" data-x="qtoggle" aria-expanded="' + (q.open ? 'true' : 'false') + '">' + esc(tx('qT')) + '</button>';
     if (q.open) {
-      h += '<p class="rzy-mu">' + esc(tx('qP')) + '</p><a class="rzy-wa" href="https://wa.me/8801319362189?text=' + encodeURIComponent(tx('qMsg')) + '" target="_blank" rel="noopener" aria-label="' + esc(tx('qWa')) + '"><span class="rzy-wa-i"><i class="fab fa-whatsapp" aria-hidden="true"></i></span><span class="rzy-wa-t"><b>' + esc(tx('qHelp')) + '</b><small>' + esc(tx('qWa')) + '</small></span><i class="fas fa-chevron-right rzy-wa-c" aria-hidden="true"></i></a><form id="rzyQForm" novalidate autocomplete="off">'
+      h += '<p class="rzy-mu">' + esc(tx('qP')) + '</p><div class="rzy-help"><span>' + esc(tx('qHelp')) + '</span><a class="rzy-wa" href="https://wa.me/8801319362189?text=' + encodeURIComponent(tx('qMsg')) + '" target="_blank" rel="noopener" title="' + esc(tx('qWa')) + '" aria-label="' + esc(tx('qWa')) + '"><i class="fab fa-whatsapp" aria-hidden="true"></i></a></div><form id="rzyQForm" novalidate autocomplete="off">'
         + '<input id="rzyQP" data-q="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="16" placeholder="' + esc(tx('phone')) + '" aria-label="' + esc(tx('phone')) + '" value="' + esc(q.phone) + '">'
         + '<p class="rzy-er" role="alert">' + esc(q.msg) + '</p>'
         + '<button type="submit" class="rzy-go rzy-gh"' + (q.busy ? ' disabled' : '') + '>' + esc(q.busy ? tx('checking') : tx('qGo')) + '</button></form>';
-      if (q.res) h += !q.res.length ? '<p class="rzy-mu" style="margin-top:10px">' + esc(tx('qNone')) + '</p>' : q.res.map(function (x) {
-        var s = x.status || 'pending', d = x.at ? new Date(x.at) : null;
-        return '<div class="rzy-row"><span>' + (x.amount ? '৳' + esc(money(x.amount)) + ' ' : '') + '<small>PAY-' + esc(String(x.id).slice(0, 6).toUpperCase()) + ' &middot; ' + esc(maskTrx(x.trxId)) + (d && !isNaN(d) ? ' &middot; ' + esc(d.toLocaleDateString(cur() === 'bn' ? 'bn-BD' : 'en-GB')) : '') + '</small></span><span class="rzy-st ' + esc(s) + '">' + esc(statLabel(s)) + '</span></div>';
+      if (q.res) h += !q.res.length ? '<p class="rzy-mu" style="margin-top:10px">' + esc(tx('qNone')) + '</p>' : q.res.map(function (x, i) {
+        var st = x.status === 'approved' || x.status === 'rejected' ? x.status : 'pending', d = x.at ? new Date(x.at) : null, real = maskTrx(x.trxId);
+        return '<div class="rzy-card ' + st + '"><div class="rzy-ct"><span class="rzy-amt">' + (x.amount ? '৳' + esc(money(x.amount)) : '') + '</span><span class="rzy-bd ' + st + '"><b aria-hidden="true">' + (st === 'approved' ? '✓' : st === 'rejected' ? '✕' : '●') + '</b> ' + esc(statLabel(st)) + '</span></div>'
+          + '<p class="rzy-hint">' + esc(sl('h_' + st)) + '</p>'
+          + '<p class="rzy-meta">PAY-' + esc(String(x.id).slice(0, 6).toUpperCase()) + (x.methodLabel ? ' &middot; ' + esc(x.methodLabel) : '') + (real ? ' &middot; ' + esc(real) : '') + (d && !isNaN(d) ? ' &middot; ' + esc(d.toLocaleDateString(cur() === 'bn' ? 'bn-BD' : 'en-GB')) : '') + '</p>'
+          + '<button type="button" class="rzy-slipbtn" data-x="slip" data-i="' + i + '">' + esc(sl('slip')) + '</button></div>';
       }).join('');
     }
     return h + '</div>';
@@ -12759,7 +12780,7 @@ body.dark-mode #rhPay .rzy-go.rzy-gh{color:#8fc3ee;box-shadow:inset 0 0 0 2px #8
   function doneHtml() {
     var d = S.done;
     return '<div class="rzy-ok"><div class="rzy-ck" aria-hidden="true">&#10003;</div><h3>' + esc(tx('okH')) + '</h3><p class="rzy-mu">' + esc(tx('okP')) + '</p><div class="rzy-rf">' + esc(d.ref) + '</div>'
-      + '<p class="rzy-mu">' + (d.amt ? '৳' + esc(money(d.amt)) + ' &middot; ' : '') + 'TrxID ' + esc(d.trx) + '</p>'
+      + '<p class="rzy-mu">' + (d.amt ? '৳' + esc(money(d.amt)) + ' &middot; ' : '') + (String(d.trx || '').indexOf('NOTRX') === 0 ? '' : 'TrxID ' + esc(d.trx)) + '</p>'
       + '<p class="rzy-mu" style="margin-top:8px">' + esc(tx('qHint')) + '</p>'
       + '<button type="button" class="rzy-go rzy-gh" data-x="another">' + esc(tx('another')) + '</button></div>';
   }
@@ -12810,7 +12831,8 @@ body.dark-mode #rhPay .rzy-go.rzy-gh{color:#8fc3ee;box-shadow:inset 0 0 0 2px #8
     var rawAmt = bnDigits(($('rzyA') || {}).value).replace(/[,\s]/g, ''), amt = parseFloat(rawAmt);
     S.f.trx = ($('rzyT') || {}).value || ''; S.f.phone = ($('rzyP') || {}).value || ''; S.f.amount = ($('rzyA') || {}).value || '';
     if (!m) return setErr('eMethod');
-    if (!/^[A-Z0-9]{6,30}$/.test(trx)) return setErr('eTrx');
+    if (trx && !/^[A-Z0-9]{6,30}$/.test(trx)) return setErr('eTrx');
+    if (!trx) trx = 'NOTRX' + String(rnd(8) || Math.random().toString(36).slice(2, 10)).replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 8);
     if (!/^01[0-9]{9}$/.test(phone)) return setErr('ePhone');
     if (!(amt > 0) || amt > 10000000) return setErr('eAmt');
     if (st.minAmount && amt < st.minAmount) return setErr('eMin', { n: st.minAmount });
@@ -12914,7 +12936,7 @@ body.dark-mode #rhPay .rzy-go.rzy-gh{color:#8fc3ee;box-shadow:inset 0 0 0 2px #8
     b = t.closest('[data-qr]'); if (b) { var lb = document.createElement('div'); lb.className = 'rzy-lb'; lb.innerHTML = '<img alt="QR" src="' + esc(b.getAttribute('data-qr')) + '">'; lb.addEventListener('click', function () { lb.remove(); }); document.body.appendChild(lb); return; }
     b = t.closest('[data-x]'); if (!b) return;
     var x = b.getAttribute('data-x');
-    if (x === 'acc') openAcc(); else if (x === 'accx') closeAcc(); else if (x === 'retry') loadSettings(); else if (x === 'another') { S.done = null; S.msg = ''; render(); } else if (x === 'qtoggle') { S.q.open = !S.q.open; render(); }
+    if (x === 'acc') openAcc(); else if (x === 'accx') closeAcc(); else if (x === 'retry') loadSettings(); else if (x === 'another') { S.done = null; S.msg = ''; render(); } else if (x === 'qtoggle') { S.q.open = !S.q.open; render(); } else if (x === 'slip') { openSlip((S.q.res || [])[+b.getAttribute('data-i')]); }
   }
   function onChange(e) { if (e.target && e.target.id === 'rzyM') { S.method = e.target.value; var n = $('rzyNo'); if (n) n.innerHTML = numHtml(); S.msg = ''; var er = $('rzyE'); if (er) er.textContent = ''; } }
   function onInput(e) { var k = e.target && e.target.getAttribute && e.target.getAttribute('data-f'); if (k) S.f[k] = e.target.value; var g = e.target && e.target.getAttribute && e.target.getAttribute('data-q'); if (g) S.q[g] = e.target.value; }
@@ -12968,15 +12990,45 @@ html body.dark-mode #waSendBtn{color:#05301a}
 html body.dark-mode #adminPanelLink{color:#9ca7b3}
 </style>
 <style id="rz-wa-card">
-.rzy-wa{display:flex;align-items:center;gap:12px;margin:8px 0 14px;padding:11px 14px;min-height:56px;border-radius:14px;border:1px solid #bfe8cd;background:#f0fbf4;text-decoration:none!important;color:#0f1f2e;transition:transform .15s,box-shadow .15s}
-.rzy-wa:hover,.rzy-wa:focus-visible{box-shadow:0 4px 14px rgba(37,211,102,.22);transform:translateY(-1px);outline:none}
-.rzy-wa-i{flex:none;width:38px;height:38px;border-radius:50%;background:#25d366;color:#fff;display:grid;place-items:center;font-size:22px}
-.rzy-wa-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left}
-.rzy-wa-t b{font-size:15px;font-weight:700;color:inherit}
-.rzy-wa-t small{font-size:13px;color:#2f6b4a}
-.rzy-wa-c{flex:none;font-size:13px;color:#2f6b4a}
-html body.dark-mode .rzy-wa{background:#14261d;border-color:#25503a;color:#e6edf3}
-html body.dark-mode .rzy-wa-t small,html body.dark-mode .rzy-wa-c{color:#8fd3ac}
+.rzy-help{display:flex;align-items:center;gap:10px;margin:6px 0 12px;font-size:14px;font-weight:600;color:#5a6877}
+.rzy-wa{flex:none;width:36px;height:36px;border-radius:50%;background:#25d366;color:#fff!important;display:grid;place-items:center;font-size:21px;text-decoration:none!important;box-shadow:0 2px 6px rgba(37,211,102,.35);transition:transform .15s}
+.rzy-wa:hover,.rzy-wa:focus-visible{transform:scale(1.08);outline:2px solid #1b9e4b;outline-offset:2px}
+html body.dark-mode .rzy-help{color:#b8c4d1}
+</style>
+<style id="rz-pay-status">
+#rhPay .rzy-card{margin-top:12px;padding:14px 14px 12px;border-radius:14px;border:1px solid #dde3ea;border-left:5px solid #c98a00;background:#fff;color:#0f1f2e}
+#rhPay .rzy-card.approved{border-left-color:#1b7f3b}#rhPay .rzy-card.rejected{border-left-color:#c62828}
+#rhPay .rzy-ct{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#rhPay .rzy-amt{font:800 24px/1.1 "Quicksand",ui-rounded,"Segoe UI",system-ui,sans-serif;color:inherit}
+#rhPay .rzy-bd{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;font:800 15px/1 "Quicksand",ui-rounded,"Segoe UI",system-ui,sans-serif;border:1px solid}
+#rhPay .rzy-bd.approved{background:#e3f6ea;color:#136b30;border-color:#9ad8b1}
+#rhPay .rzy-bd.pending{background:#fff3d6;color:#8a5200;border-color:#f0cd84}
+#rhPay .rzy-bd.rejected{background:#fde6e6;color:#b3261e;border-color:#f2aaa6}
+#rhPay .rzy-hint{margin:8px 0 2px;font-size:15px;font-weight:600;line-height:1.45;color:inherit}
+#rhPay .rzy-meta{margin:0;font-size:13px;color:#5a6877;word-break:break-word}
+#rhPay .rzy-slipbtn{margin-top:10px;min-height:42px;padding:0 16px;border-radius:10px;border:1.5px solid #1f4e79;background:transparent;color:#1f4e79;font:700 14.5px inherit;font-family:inherit;cursor:pointer}
+html body.dark-mode #rhPay .rzy-card{background:#1a2029;border-color:#2c3644;color:#e6edf3}
+html body.dark-mode #rhPay .rzy-card.approved{border-left-color:#4cc47a}html body.dark-mode #rhPay .rzy-card.rejected{border-left-color:#ff7b73}html body.dark-mode #rhPay .rzy-card.pending{border-left-color:#ffbe55}
+html body.dark-mode #rhPay .rzy-bd.approved{background:#12301f;color:#6fe39a;border-color:#2a6a45}
+html body.dark-mode #rhPay .rzy-bd.pending{background:#3a2a08;color:#ffc861;border-color:#7a5a16}
+html body.dark-mode #rhPay .rzy-bd.rejected{background:#3a1414;color:#ff9a94;border-color:#7a2a27}
+html body.dark-mode #rhPay .rzy-meta{color:#b8c4d1}
+html body.dark-mode #rhPay .rzy-slipbtn{color:#8fc3ee;border-color:#8fc3ee}
+#rzySlip{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#rzySlip .rzs-paper{width:100%;max-width:380px;background:#fff;color:#14213d;border-radius:16px;padding:20px 20px 16px;box-shadow:0 20px 50px rgba(0,0,0,.4);font-family:"Quicksand",ui-rounded,"Segoe UI",system-ui,sans-serif}
+#rzySlip .rzs-brand{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:2px dashed #cfd6de}
+#rzySlip .rzs-brand img{width:46px;height:46px;border-radius:12px}
+#rzySlip .rzs-brand b{display:block;font-size:26px;line-height:1}#rzySlip .rzs-brand small{font-size:12px;font-weight:700}
+#rzySlip h3{margin:14px 0 8px;font-size:18px;text-align:center}
+#rzySlip .rzs-badge{width:max-content;margin:0 auto 10px;padding:6px 16px;border-radius:999px;font-weight:800;font-size:15px}
+#rzySlip .rzs-badge.approved{background:#e3f6ea;color:#136b30}#rzySlip .rzs-badge.pending{background:#fff3d6;color:#8a5200}#rzySlip .rzs-badge.rejected{background:#fde6e6;color:#b3261e}
+#rzySlip .rzs-r{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #edf0f4;font-size:15px}
+#rzySlip .rzs-r span{color:#5a6877}#rzySlip .rzs-r b{text-align:right;word-break:break-word}
+#rzySlip .rzs-note{margin:12px 0 0;font-size:12px;color:#7a8794;text-align:center}
+#rzySlip .rzs-act{display:flex;gap:8px;margin-top:14px}
+#rzySlip .rzs-act button{flex:1;min-height:46px;border-radius:10px;font:700 14.5px inherit;font-family:inherit;cursor:pointer;border:1.5px solid #1f4e79}
+#rzySlip .rzs-pr{background:#1f4e79;color:#fff}#rzySlip .rzs-x{background:#fff;color:#1f4e79}
+@media print{body>*:not(#rzySlip){display:none!important}#rzySlip{position:static!important;background:#fff!important;padding:0!important;display:block!important}#rzySlip .rzs-paper{box-shadow:none!important;max-width:100%!important}#rzySlip .rzs-act{display:none!important}}
 </style>
 </body>
 </html>
