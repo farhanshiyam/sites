@@ -3842,8 +3842,47 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         c.phone = c.phone || "";
         c.dateAdded = c.dateAdded || todayDDMMYYYY();
         if (!c.transactionHistory) c.transactionHistory = [];
+        rzStampAdded(c);
         return c;
       });
+    }
+    /* addedAt = when the customer was added here, or (added from another site) when this app first received it from the server.
+       0 = customers that already existed before this feature (date only, exact time unknown). */
+    let rzSeenCache = null;
+    function rzSeen() {
+      if (rzSeenCache) return rzSeenCache;
+      let ids = [], base = false;
+      try { const v = JSON.parse(localStorage.getItem('rz_added_seen') || 'null'); if (v && Array.isArray(v.ids)) { ids = v.ids; base = !!v.base; } } catch (e) {}
+      return (rzSeenCache = { set: new Set(ids), base: base, dirty: false });
+    }
+    function rzSaveSeen() {
+      const z = rzSeenCache; if (!z || !z.dirty) return; z.dirty = false;
+      try { localStorage.setItem('rz_added_seen', JSON.stringify({ base: z.base, ids: Array.from(z.set) })); } catch (e) {}
+    }
+    function rzStampAdded(c) {
+      if (!c || !c.id) return;
+      const z = rzSeen();
+      if (c.addedAt === undefined || c.addedAt === null || c.addedAt === '') {
+        c.addedAt = (z.base && !z.set.has(c.id)) ? Date.now() : 0;
+      }
+      if (!z.set.has(c.id)) { z.set.add(c.id); z.dirty = true; }
+      if (!z.base) { z.base = true; z.dirty = true; }
+      clearTimeout(rzStampAdded.t); rzStampAdded.t = setTimeout(rzSaveSeen, 300);
+    }
+    function rzAddedLabel(c) {
+      const bn = (function () { try { return localStorage.getItem('rgce_lang') === 'bn'; } catch (e) { return false; } })();
+      const t = Number(c && c.addedAt) || 0;
+      const toBn = function (v) { return String(v).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); };
+      let txt = '';
+      if (t > 0) {
+        const d = new Date(t); if (isNaN(d)) return '';
+        if (bn) {
+          let h = d.getHours(); const ap = h >= 12 ? 'অপরাহ্ণ' : 'পূর্বাহ্ণ'; h = h % 12 || 12;
+          const M = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+          txt = toBn(d.getDate()) + ' ' + M[d.getMonth()] + ' ' + toBn(d.getFullYear()) + ', ' + toBn(h) + ':' + toBn(('0' + d.getMinutes()).slice(-2)) + ' ' + ap;
+        } else txt = rgceStamp12(t);
+      } else if (c && c.dateAdded) txt = bn ? toBn(c.dateAdded) : String(c.dateAdded);
+      return txt ? (bn ? 'যোগ করা হয়েছে: ' : 'Added: ') + txt : '';
     }
     function rgceNormInv(arr) {
       return (Array.isArray(arr) ? arr : []).map(function (inv) {
@@ -3975,6 +4014,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       let combinedMoney = false;
       Object.keys(keys).forEach(function (k) {
         if (k === 'modifiedAt') return;
+        if (k === 'addedAt') { const ts = [bb[k], l[k], r[k]].map(Number).filter(function (n) { return n > 0; }); out[k] = ts.length ? Math.min.apply(null, ts) : 0; return; }
         const bv = bb[k], lv = l[k], rv = r[k], sb = S(bv), sl = S(lv), sr = S(rv);
         if (sl === sr) out[k] = lv;
         else if (sl === sb) out[k] = rv;
@@ -5695,8 +5735,9 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       rgceSetModal('customer/' + rgceEnc(id));
       const status = getStatus(c);
       const currentDue = getCurrentDue(c);
+      const addedTxt = rzAddedLabel(c);
       const body = `
-        <div class="preview-grid">
+                <div class="preview-grid">
           <div class="preview-item"><div class="preview-label">Name</div><div class="preview-value">${c.name} (${c.id})</div></div>
           <div class="preview-item"><div class="preview-label">Date Added</div><div class="preview-value">${c.dateAdded}</div></div>
           <div class="preview-item"><div class="preview-label">Phone</div><div class="preview-value">${c.phone || '—'}</div></div>
@@ -5719,7 +5760,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
             <button class="btn btn-sm btn-danger" id="clearNoteBtn">Clear Note</button>
           </div>
           <div class="note-area">${c.note || '—'}</div>
-          <button class="btn btn-sm btn-outline" id="noteManageBtn"><i class="fas fa-pen"></i> Edit Notes</button>
+          <div class="rz-notes-row"><button class="btn btn-sm btn-outline" id="noteManageBtn"><i class="fas fa-pen"></i> Edit Notes</button>${addedTxt ? `<div class="rz-added no-translate" data-no-bn><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 7.5V12l3 2"/></svg><span>${addedTxt}</span></div>` : ''}</div>
         </div>
       `;
       const footer = `
@@ -9044,6 +9085,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           const newCustomer = {
             id: generateId(),
             dateAdded: todayDDMMYYYY(),
+            addedAt: Date.now(),
             name: titleCase(name),
             phone: document.getElementById('custPhone').value.trim(),
             address: address,
@@ -13103,5 +13145,6 @@ html body.dark-mode #rhPay .rzy-slipbtn{color:#8fc3ee;border-color:#8fc3ee}
 #rzySlip .rzs-x{display:block;width:100%;margin-top:8px;min-height:40px;border:0;background:transparent;color:#5a6877;font:700 14px inherit;font-family:inherit;cursor:pointer}
 </style>
 <style id="rz-ic">.rzy-ic{flex:none;display:block}#rhPay .rzy-bd .rzy-ic,#rzySlip .rzs-badge .rzy-ic{width:19px;height:19px}</style>
+<style id="rz-added-css">.rz-added{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:0 0 10px;font-size:12.5px;font-weight:500;color:#6b7785;text-align:right}.rz-added svg{flex:none}body.dark-mode .rz-added{color:#a9b4c0}.rz-notes-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px}.rz-notes-row .rz-added{margin:0;margin-left:auto}</style>
 </body>
 </html>
