@@ -2462,12 +2462,12 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       <button type="button" data-l="en">English</button>
     </div>
     <a class="admin-link" id="adminPanelLink" href="#" style="display:block;text-decoration:none">Admin Panel</a>
-  <div id="rzVersion" class="no-translate" data-no-bn style="text-align:center;font-size:12px;color:#9ca7b3;padding:10px 0 4px"></div>
+  <div id="rzVersion" class="no-translate" data-no-bn style="text-align:center;font-size:13px;font-weight:400;letter-spacing:.3px;color:#8a95a1;padding:6px 0 14px"></div>
 <script>
 (function(){
   /* version = upload date + time of this file, so it changes by itself with every update */
   var d=new Date(document.lastModified), p=function(n){return (n<10?'0':'')+n};
-  if(!isNaN(d)) { window.RZ_VERSION=d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+' ('+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+')'; document.getElementById('rzVersion').textContent='Version '+window.RZ_VERSION; }
+  if(!isNaN(d)) { window.RZ_VERSION='v'+d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes()); document.getElementById('rzVersion').textContent=window.RZ_VERSION; }
 })();
 </script>
 </footer>
@@ -8627,7 +8627,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
             <p>Email: farhantanzidshiyam@gmail.com</p>
             <p>WhatsApp: +8801319362189</p>
             <p>Facebook: <a href="https://web.facebook.com/farhantanzidshiyam" target="_blank">facebook.com/farhantanzidshiyam</a></p>
-            <p>RGCE SparkDesk &middot; Version ${window.RZ_VERSION || ''}</p>
+            <p>RGCE SparkDesk &middot; ${window.RZ_VERSION || ''}</p>
           `, '<button class="btn" onclick="closeModal()">Close</button>');
           break;
         case 'help':
