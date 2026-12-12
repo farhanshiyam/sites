@@ -12810,8 +12810,8 @@ body.dark-mode #rhPay .rzy-go.rzy-gh{color:#8fc3ee;box-shadow:inset 0 0 0 2px #8
       + row('amount', x.amount ? '৳' + esc(money(x.amount)) : '') + row('ref', 'PAY-' + esc(String(x.id).slice(0, 6).toUpperCase())) + row('method', esc(x.methodLabel || x.method || '')) + row('phone', esc(x.sender || x.phone || '')) + row('trx', esc(real || '')) + row('date', d && !isNaN(d) ? esc(d.toLocaleString(cur() === 'bn' ? 'bn-BD' : 'en-GB')) : '')
       + '<p class="rzs-note">' + esc(sl('note')) + '</p>'
       + '<div class="rzs-act"><button type="button" class="rzs-dl" data-k="pdf">' + esc(sl('pdf')) + '</button><button type="button" class="rzs-dl alt" data-k="img">' + esc(sl('img')) + '</button><button type="button" class="rzs-pr" title="' + esc(sl('prt')) + '" aria-label="' + esc(sl('prt')) + '"><i class="fas fa-print" aria-hidden="true"></i></button></div><button type="button" class="rzs-x">' + esc(sl('close')) + '</button></div>';
-    el.addEventListener('click', function (e) { if (e.target === el || e.target.closest('.rzs-x')) el.remove(); else if (e.target.closest('.rzs-pr')) window.print(); else { var dl = e.target.closest('.rzs-dl'); if (dl) saveSlip(x, dl.getAttribute('data-k')); } });
-    document.body.appendChild(el);
+    el.addEventListener('click', function (e) { if (e.target === el || e.target.closest('.rzs-x')) { el.remove(); document.body.classList.remove('rzs-open'); } else if (e.target.closest('.rzs-pr')) window.print(); else { var dl = e.target.closest('.rzs-dl'); if (dl) saveSlip(x, dl.getAttribute('data-k')); } });
+    document.body.appendChild(el); document.body.classList.add('rzs-open');
   }
   function statLabel(s) { return tx(s === 'approved' || s === 'rejected' ? s : 'pending'); }
   function statusHtml() {
@@ -13093,7 +13093,7 @@ html body.dark-mode #rhPay .rzy-slipbtn{color:#8fc3ee;border-color:#8fc3ee}
 #rzySlip .rzs-act{display:flex;gap:8px;margin-top:14px}
 #rzySlip .rzs-act button{flex:1;min-height:46px;border-radius:10px;font:700 14.5px inherit;font-family:inherit;cursor:pointer;border:1.5px solid #1f4e79}
 #rzySlip .rzs-pr{background:#1f4e79;color:#fff}#rzySlip .rzs-x{background:#fff;color:#1f4e79}
-@media print{body>*:not(#rzySlip){display:none!important}#rzySlip{position:static!important;background:#fff!important;padding:0!important;display:block!important}#rzySlip .rzs-paper{box-shadow:none!important;max-width:100%!important}#rzySlip .rzs-act{display:none!important}}
+@media print{body.rzs-open>*:not(#rzySlip){display:none!important}#rzySlip{position:static!important;background:#fff!important;padding:0!important;display:block!important}#rzySlip .rzs-paper{box-shadow:none!important;max-width:100%!important}#rzySlip .rzs-act{display:none!important}}
 </style>
 <style id="rz-slip-dl">
 #rzySlip .rzs-act{display:flex;gap:8px;margin-top:14px}
