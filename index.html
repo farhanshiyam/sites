@@ -2467,7 +2467,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
 (function(){
   /* version = upload date + time of this file, so it changes by itself with every update */
   var d=new Date(document.lastModified), p=function(n){return (n<10?'0':'')+n};
-  if(!isNaN(d)) document.getElementById('rzVersion').textContent='Version '+d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+' ('+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+')';
+  if(!isNaN(d)) { window.RZ_VERSION=d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+' ('+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+')'; document.getElementById('rzVersion').textContent='Version '+window.RZ_VERSION; }
 })();
 </script>
 </footer>
@@ -4537,7 +4537,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
               customerCount: m.customers.length,
               invoiceCount: m.invoices.length,
               updatedAt: window.FB.serverTimestamp(),
-              appVersion: '1.10.6-live-reports'
+              appVersion: window.RZ_VERSION || 'unknown'
             };
             if (!rgceNoWriter) payload.lastWriter = me;
             tx.set(ref, payload, { merge: true });
@@ -4910,7 +4910,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       if (!rgceRequireLogin(true)) return false;
       if (!telegramToken || !telegramChatId) { showToast('Telegram not configured.', 'error'); return; }
       if (customers.length === 0) { showToast('No customers to backup.', 'warning'); return; }
-      const payload = { customers, timestamp: new Date().toISOString(), count: customers.length, version: '1.10.6' };
+      const payload = { customers, timestamp: new Date().toISOString(), count: customers.length, version: window.RZ_VERSION || 'unknown' };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const formData = new FormData();
       formData.append('chat_id', telegramChatId);
@@ -8625,9 +8625,9 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
             <p><strong>Farhan Tanzid Shiyam</strong></p>
             <p>Software Developer &amp; App Owner</p>
             <p>Email: farhantanzidshiyam@gmail.com</p>
-            <p>WhatsApp: +880131932189</p>
+            <p>WhatsApp: +8801319362189</p>
             <p>Facebook: <a href="https://web.facebook.com/farhantanzidshiyam" target="_blank">facebook.com/farhantanzidshiyam</a></p>
-            <p>RGCE SparkDesk v1.10.6</p>
+            <p>RGCE SparkDesk &middot; Version ${window.RZ_VERSION || ''}</p>
           `, '<button class="btn" onclick="closeModal()">Close</button>');
           break;
         case 'help':
@@ -8690,7 +8690,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       if (!window.FB) { console.error('Firebase not loaded yet'); return false; }
       try {
         setupAuth();
-        console.log('Auth setup complete (v1.10.6)');
+        console.log('Auth setup complete');
         return true;
       } catch (e) {
         console.error('setupAuth failed:', e);
@@ -12644,7 +12644,7 @@ body.dark-mode #rhPay .rzy-go.rzy-gh{color:#8fc3ee;box-shadow:inset 0 0 0 2px #8
       eMethod: 'Choose how you paid.', eTrx: 'Enter a valid TrxID (6 to 30 letters or numbers).', ePhone: 'Enter a valid mobile number (01XXXXXXXXX).', eAmt: 'Enter the amount you paid.', eMin: 'Minimum amount is ৳{n}.',
       eDup: 'You already submitted this TrxID.', eRate: 'Too many submissions. Please try again later.', eNet: 'Could not send. Check your internet and try again.', ePerm: 'Could not send. Check that your phone date and time are correct, then try again.',
       okH: 'Payment submitted', okP: 'Your payment is waiting for verification. The shop will approve it after checking your TrxID.', ref: 'Reference', another: 'Submit another payment',
-      qT: 'Check payment status', qP: 'Enter the mobile number you used when you submitted the payment. Payments of the last 30 days are shown.', qGo: 'Check status', qNone: 'No payment found for this mobile number in the last 30 days. Please check the number, or contact the shop.', qRate: 'Too many checks. Please wait a minute.', qHelp: 'Facing any problem? Contact us on WhatsApp:', qHint: 'To see the status later, use "Check payment status" with your mobile number (last 30 days).', checking: 'Checking...', sErr: 'Could not check the status right now. Please try again.', pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
+      qT: 'Check payment status', qP: 'Enter the mobile number you used when you submitted the payment. Payments of the last 30 days are shown.', qGo: 'Check status', qNone: 'No payment found for this mobile number in the last 30 days. Please check the number, or contact the shop.', qRate: 'Too many checks. Please wait a minute.', qHelp: 'Facing any problem?', qWa: 'Chat with us on WhatsApp', qMsg: 'Hello, I need help with my payment status.', qHint: 'To see the status later, use "Check payment status" with your mobile number (last 30 days).', checking: 'Checking...', sErr: 'Could not check the status right now. Please try again.', pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
     bn: { t: 'বিকাশ, নগদ, রকেট বা উপায়ে পেমেন্ট করুন', sub: 'দোকানের নম্বরে টাকা পাঠিয়ে আপনার TrxID জমা দিন। আমরা যাচাই করে অ্যাপ্রুভ করব।',
       method: 'পেমেন্ট মেথড', trx: 'TrxID', phone: 'আপনার মোবাইল নম্বর', amount: 'টাকার পরিমাণ (৳)', submit: 'TrxID জমা দিন', sending: 'পাঠানো হচ্ছে...', copy: 'কপি', copied: 'কপি হয়েছে', qr: 'QR দেখুন',
       load: 'পেমেন্টের তথ্য লোড হচ্ছে...', err: 'এখন পেমেন্টের তথ্য লোড করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।', retry: 'আবার চেষ্টা করুন',
@@ -12654,7 +12654,7 @@ body.dark-mode #rhPay .rzy-go.rzy-gh{color:#8fc3ee;box-shadow:inset 0 0 0 2px #8
       eMethod: 'কীভাবে পেমেন্ট করেছেন তা বেছে নিন।', eTrx: 'সঠিক TrxID লিখুন (৬ থেকে ৩০টি অক্ষর বা সংখ্যা)।', ePhone: 'সঠিক মোবাইল নম্বর লিখুন (01XXXXXXXXX)।', eAmt: 'কত টাকা পাঠিয়েছেন তা লিখুন।', eMin: 'সর্বনিম্ন পরিমাণ ৳{n}।',
       eDup: 'এই TrxID আপনি আগেই জমা দিয়েছেন।', eRate: 'অনেকবার জমা দেওয়া হয়েছে। পরে আবার চেষ্টা করুন।', eNet: 'পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।', ePerm: 'পাঠানো যায়নি। ফোনের তারিখ ও সময় ঠিক আছে কিনা দেখে আবার চেষ্টা করুন।',
       okH: 'পেমেন্ট জমা হয়েছে', okP: 'আপনার পেমেন্ট যাচাইয়ের অপেক্ষায় আছে। TrxID মিলিয়ে দোকান অ্যাপ্রুভ করবে।', ref: 'রেফারেন্স', another: 'আরেকটি পেমেন্ট জমা দিন',
-      qT: 'পেমেন্টের স্ট্যাটাস দেখুন', qP: 'পেমেন্ট জমা দেওয়ার সময় যে মোবাইল নম্বর দিয়েছিলেন সেটা লিখুন। গত ৩০ দিনের পেমেন্ট দেখা যাবে।', qGo: 'স্ট্যাটাস দেখুন', qNone: 'এই মোবাইল নম্বরে গত ৩০ দিনে কোনো পেমেন্ট পাওয়া যায়নি। নম্বরটা মিলিয়ে দেখুন, বা দোকানে যোগাযোগ করুন।', qRate: 'অনেকবার চেক করা হয়েছে। এক মিনিট পরে চেষ্টা করুন।', qHelp: 'কোনো সমস্যা হলে হোয়াটসঅ্যাপে যোগাযোগ করুন:', qHint: 'পরে স্ট্যাটাস দেখতে "পেমেন্টের স্ট্যাটাস দেখুন" থেকে মোবাইল নম্বর লিখুন (গত ৩০ দিনের)।', checking: 'চেক করা হচ্ছে...', sErr: 'এখন স্ট্যাটাস চেক করা যাচ্ছে না। আবার চেষ্টা করুন।', pending: 'পেন্ডিং', approved: 'অ্যাপ্রুভড', rejected: 'বাতিল' }
+      qT: 'পেমেন্টের স্ট্যাটাস দেখুন', qP: 'পেমেন্ট জমা দেওয়ার সময় যে মোবাইল নম্বর দিয়েছিলেন সেটা লিখুন। গত ৩০ দিনের পেমেন্ট দেখা যাবে।', qGo: 'স্ট্যাটাস দেখুন', qNone: 'এই মোবাইল নম্বরে গত ৩০ দিনে কোনো পেমেন্ট পাওয়া যায়নি। নম্বরটা মিলিয়ে দেখুন, বা দোকানে যোগাযোগ করুন।', qRate: 'অনেকবার চেক করা হয়েছে। এক মিনিট পরে চেষ্টা করুন।', qHelp: 'কোনো সমস্যা হচ্ছে?', qWa: 'হোয়াটসঅ্যাপে মেসেজ করুন', qMsg: 'আসসালামু আলাইকুম, আমার পেমেন্টের স্ট্যাটাস নিয়ে সাহায্য দরকার।', qHint: 'পরে স্ট্যাটাস দেখতে "পেমেন্টের স্ট্যাটাস দেখুন" থেকে মোবাইল নম্বর লিখুন (গত ৩০ দিনের)।', checking: 'চেক করা হচ্ছে...', sErr: 'এখন স্ট্যাটাস চেক করা যাচ্ছে না। আবার চেষ্টা করুন।', pending: 'পেন্ডিং', approved: 'অ্যাপ্রুভড', rejected: 'বাতিল' }
   };
   function cur() { try { return localStorage.getItem('rgce_lang') === 'bn' ? 'bn' : 'en'; } catch (e) { return document.documentElement.lang === 'bn' ? 'bn' : 'en'; } }
   function tx(k, r) { var s = (TXT[cur()][k] != null ? TXT[cur()][k] : TXT.en[k]) || k; if (r) for (var x in r) s = s.split('{' + x + '}').join(r[x]); return s; }
@@ -12734,7 +12734,7 @@ body.dark-mode #rhPay .rzy-go.rzy-gh{color:#8fc3ee;box-shadow:inset 0 0 0 2px #8
   function statusHtml() {
     var q = S.q, h = '<div class="rzy-hist"><button type="button" class="rzy-lk" data-x="qtoggle" aria-expanded="' + (q.open ? 'true' : 'false') + '">' + esc(tx('qT')) + '</button>';
     if (q.open) {
-      h += '<p class="rzy-mu">' + esc(tx('qP')) + '</p><p class="rzy-mu" style="margin:6px 0 10px">' + esc(tx('qHelp')) + ' <a class="rzy-lk" href="https://wa.me/8801319362189" target="_blank" rel="noopener" aria-label="WhatsApp +8801319362189" style="display:inline-flex;align-items:center;gap:6px;padding:4px 0;min-height:32px"><i class="fab fa-whatsapp" aria-hidden="true" style="color:#25d366;font-size:19px"></i>+8801319362189</a></p><form id="rzyQForm" novalidate autocomplete="off">'
+      h += '<p class="rzy-mu">' + esc(tx('qP')) + '</p><a class="rzy-wa" href="https://wa.me/8801319362189?text=' + encodeURIComponent(tx('qMsg')) + '" target="_blank" rel="noopener" aria-label="' + esc(tx('qWa')) + '"><span class="rzy-wa-i"><i class="fab fa-whatsapp" aria-hidden="true"></i></span><span class="rzy-wa-t"><b>' + esc(tx('qHelp')) + '</b><small>' + esc(tx('qWa')) + '</small></span><i class="fas fa-chevron-right rzy-wa-c" aria-hidden="true"></i></a><form id="rzyQForm" novalidate autocomplete="off">'
         + '<input id="rzyQP" data-q="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="16" placeholder="' + esc(tx('phone')) + '" aria-label="' + esc(tx('phone')) + '" value="' + esc(q.phone) + '">'
         + '<p class="rzy-er" role="alert">' + esc(q.msg) + '</p>'
         + '<button type="submit" class="rzy-go rzy-gh"' + (q.busy ? ' disabled' : '') + '>' + esc(q.busy ? tx('checking') : tx('qGo')) + '</button></form>';
@@ -12966,6 +12966,17 @@ html body.dark-mode #authOverlay .auth-divider{color:#a9b4c0}
 html body.dark-mode #authLoginBtn,html body.dark-mode .modal-header,html body.dark-mode .fbm-head{background:#2b6a99!important}
 html body.dark-mode #waSendBtn{color:#05301a}
 html body.dark-mode #adminPanelLink{color:#9ca7b3}
+</style>
+<style id="rz-wa-card">
+.rzy-wa{display:flex;align-items:center;gap:12px;margin:8px 0 14px;padding:11px 14px;min-height:56px;border-radius:14px;border:1px solid #bfe8cd;background:#f0fbf4;text-decoration:none!important;color:#0f1f2e;transition:transform .15s,box-shadow .15s}
+.rzy-wa:hover,.rzy-wa:focus-visible{box-shadow:0 4px 14px rgba(37,211,102,.22);transform:translateY(-1px);outline:none}
+.rzy-wa-i{flex:none;width:38px;height:38px;border-radius:50%;background:#25d366;color:#fff;display:grid;place-items:center;font-size:22px}
+.rzy-wa-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left}
+.rzy-wa-t b{font-size:15px;font-weight:700;color:inherit}
+.rzy-wa-t small{font-size:13px;color:#2f6b4a}
+.rzy-wa-c{flex:none;font-size:13px;color:#2f6b4a}
+html body.dark-mode .rzy-wa{background:#14261d;border-color:#25503a;color:#e6edf3}
+html body.dark-mode .rzy-wa-t small,html body.dark-mode .rzy-wa-c{color:#8fd3ac}
 </style>
 </body>
 </html>
