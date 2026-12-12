@@ -4028,6 +4028,8 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       let combinedMoney = false;
       Object.keys(keys).forEach(function (k) {
         if (k === 'modifiedAt') return;
+        if (k === 'addedBy') { const v = bb[k] || l[k] || r[k]; if (v !== undefined) out[k] = v; return; }
+        if (k === 'editedBy' || k === 'editedAt') { const v = ((Number(l.editedAt) || 0) >= (Number(r.editedAt) || 0) ? l : r)[k]; if (v !== undefined) out[k] = v; return; }
         if (k === 'addedAt') { const ts = [bb[k], l[k], r[k]].map(Number).filter(function (n) { return n > 0; }); out[k] = ts.length ? Math.min.apply(null, ts) : 0; return; }
         const bv = bb[k], lv = l[k], rv = r[k], sb = S(bv), sl = S(lv), sr = S(rv);
         if (sl === sr) out[k] = lv;
@@ -4035,7 +4037,6 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         else if (sr === sb) out[k] = lv;
         else if (k === 'transactionHistory') out[k] = rgceMergeHist(bv, lv, rv);
         else if (k === 'note') out[k] = rgceMergeNote(bv, lv, rv, lt, rt);
-        else if (k === 'note') out[k] = rgceMergeNote(bv, lv, rv);
         else if ((k === 'due' || k === 'paid') && b) {
           const x = Number(bv) || 0;
           out[k] = Math.max(0, Math.round(x + ((Number(lv) || 0) - x) + ((Number(rv) || 0) - x)));
