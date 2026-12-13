@@ -3883,9 +3883,20 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       const bn = rzBn();
       return '<div><b>' + (bn ? 'যোগ করেছে:' : 'Added by:') + '</b> ' + rzWhoLabel(c.addedBy) + '</div><div><b>' + (bn ? 'সর্বশেষ এডিট:' : 'Edited by:') + '</b> ' + rzWhoLabel(c.editedBy) + '</div>';
     }
+    /* customers added from the Add Customer site before the exact time was saved: take the time of their first entry made on the day they were added */
+    function rzGuessAdded(c) {
+      const dm = String((c && c.dateAdded) || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (!dm) return 0;
+      let best = 0;
+      ((c && c.transactionHistory) || []).forEach(function (e) {
+        const ts = Number(e && e.ts); if (!ts || !/Add Customer/i.test(String((e && e.device) || ''))) return;
+        const d = new Date(ts);
+        if (d.getDate() === +dm[1] && d.getMonth() + 1 === +dm[2] && d.getFullYear() === +dm[3] && (!best || ts < best)) best = ts;
+      });
+      return best;
+    }
     function rzAddedLabel(c) {
       const bn = (function () { try { return localStorage.getItem('rgce_lang') === 'bn'; } catch (e) { return false; } })();
-      const t = Number(c && c.addedAt) || 0;
+      const t = Number(c && c.addedAt) || rzGuessAdded(c);
       const toBn = function (v) { return String(v).replace(/[0-9]/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); };
       let txt = '';
       if (t > 0) {
@@ -6895,8 +6906,10 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       if (!path.endsWith('/')) path += '/';
       return origin + path;
     }
+    function rzPubId(inv) { return (inv && inv.publicId) || (inv && inv.invoiceNumber) || ''; }
+    function rzNewPubId() { return Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); }
     function buildInvoicePublicUrl(inv) {
-      return getAppBaseUrl() + '?inv=' + encodeURIComponent(inv.invoiceNumber);
+      return getAppBaseUrl() + '?inv=' + encodeURIComponent(rzPubId(inv));
     }
 
     function generateQRSVG(text, size) {
@@ -6923,7 +6936,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     async function publishInvoicePublic(inv) {
       if (!currentUser) return false;
       try {
-        const ref = window.FB.doc(window.FB.db, 'public_invoices', inv.invoiceNumber);
+        const ref = window.FB.doc(window.FB.db, 'public_invoices', rzPubId(inv));
         await window.FB.setDoc(ref, {
           invoiceNumber: inv.invoiceNumber,
           dateISO: inv.dateISO,
@@ -6966,7 +6979,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       const custName = name ? titleCase(name) : 'Walk-in Customer';
       const discountValueNum = IR().spOn === false ? 0 : (Number(document.getElementById('invDiscountValue').value) || 0);
       const paidNum = Number(document.getElementById('invPaidAmount').value) || 0;
-      return {
+      const invObj = {
         id: editingInvoiceId || generateId(),
         invoiceNumber: invNum,
         dateISO: dateISO,
@@ -7002,6 +7015,10 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         createdAt: editingInvoiceId ? (invoices.find(i => i.id === editingInvoiceId)?.createdAt || new Date().toISOString()) : new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
+      /* random public id (new invoices only; old invoices keep their number so their printed QR codes still work) */
+      const pid = editingInvoiceId ? (invoices.find(i => i.id === editingInvoiceId)?.publicId || '') : rzNewPubId();
+      if (pid) invObj.publicId = pid;
+      return invObj;
     }
 
     function persistInvoiceObject(invoiceObj) {
@@ -7457,7 +7474,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       document.getElementById('invDelConfirmBtn').addEventListener('click', () => rgceGate(async () => {
         try {
           const { deleteDoc } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
-          await deleteDoc(window.FB.doc(window.FB.db, 'public_invoices', inv.invoiceNumber));
+          await deleteDoc(window.FB.doc(window.FB.db, 'public_invoices', rzPubId(inv)));
         } catch (e) { console.warn('Failed to remove public copy:', e); }
         invoices = invoices.filter(i => i.id !== id);
         if (typeof cloudSchedule === 'function') cloudSchedule();
@@ -11700,6 +11717,9 @@ html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note-row{padding
   function normName(n){ return String(n||'').normalize('NFC').toLowerCase().replace(/[.,]/g,' ').replace(/\s+/g,' ').trim(); }
   var tries=[], busy=false, slip=null, slips=[];
   function say(cls,html){ var r=$('rhRes'); r.className='res on'; r.innerHTML='<div class="rbox '+cls+'">'+html+'</div>'; }
+  /* Due details are switched OFF. Set to true only after public_dues is opened again in the Firestore rules. */
+  var DUE_PUBLIC=false;
+  var DUE_OFF_HTML='<div lang="en">Due details are not published yet. To find out your due, please contact us on WhatsApp (<a href="https://wa.me/8801319362189" target="_blank" rel="noopener noreferrer">01319362189</a>) or visit our shop in person.</div><div lang="bn" class="dxn-bn" style="margin-top:6px">বাকির তথ্য এখনো প্রকাশ করা হয়নি। আপনার বাকি জানতে হোয়াটসঅ্যাপে (<a href="https://wa.me/8801319362189" target="_blank" rel="noopener noreferrer">01319362189</a>) যোগাযোগ করুন অথবা সরাসরি দোকানে আসুন।</div>';
   var FS_BASE='https://firestore.googleapis.com/v1/projects/'+FB_PROJECT+'/databases/(default)/documents';
   function fnum(v){ return Number(v&&(v.integerValue!==undefined?v.integerValue:v.doubleValue))||0; }
   function entriesOf(f){
@@ -11771,6 +11791,7 @@ html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note-row{padding
     tries.push(now); busy=true;
     $('rhRes').className='res on'; $('rhRes').innerHTML='<div class="rbox"><div class="sk" style="width:70%"></div><div class="sk" style="width:45%;margin-top:8px"></div></div>';
     beep(640,0.06,0.03,'sine');
+    if(!DUE_PUBLIC){ setTimeout(function(){ say('warn',DUE_OFF_HTML); beep(330,0.14,0.035,'sine'); busy=false; },700); return; }
     try{
       if(!(window.crypto&&crypto.subtle)) throw new Error('n/a');
       var list=null;
