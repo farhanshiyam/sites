@@ -3018,7 +3018,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     const RGCE_CONF_MSG = 'Total amounts are confidential and protected from public disclosure.';
     // Totals table with labels but BLANK amount cells (print: plain; online: inline-styled).
     function rgceBlankTotals(title, online) {
-      const labels = title === 'Manual Collection Sheet' ? ['Total Opening Due'] : ['Total Due', 'Total Paid', 'Total Outstanding'];
+      const labels = title === 'Manual Collection Sheet' ? ['Total Due'] : ['Total Due', 'Total Paid Amount', 'Total Current Due'];
       if (!online) {
         return '<table class="ap-totals">' + labels.map((l, i) => `<tr${i === labels.length - 1 ? ' class="grand"' : ''}><td>${l}</td><td>&nbsp;</td></tr>`).join('') + '</table>';
       }
@@ -3265,9 +3265,10 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
 
     function printPageHTML(cfg, from, n, last, no, total) {
       const cols = cfg.cols;
+      const keepAlign = cfg.title === 'Summary Report';   // Summary Report keeps its own alignment; all other report tables are centered
       let rows = cfg.rows.slice(from, from + n).map(r =>
         `<tr${cfg.rowH ? ` style="height:${cfg.rowH}px"` : ''}>` +
-        cols.map((c, j) => `<td class="${c.a || ''}${c.b ? ' bold' : ''}">${r[j] == null ? '' : r[j]}</td>`).join('') +
+        cols.map((c, j) => `<td class="${keepAlign ? (c.a || '') : 'center'}${c.b ? ' bold' : ''}">${r[j] == null ? '' : r[j]}</td>`).join('') +
         '</tr>'
       ).join('');
       if (!cfg.rows.length) rows = `<tr><td colspan="${cols.length}" class="center">${cfg.emptyText || 'No records.'}</td></tr>`;
@@ -3307,13 +3308,13 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         <div class="ap-section">${cfg.section}</div>
         <div class="ap-table-wrap${cfg.noFill ? ' nofill' : ''}">
           <table class="ap-table"><colgroup>${cols.map(c => `<col${c.w ? ` style="width:${c.w}%"` : ''}>`).join('')}</colgroup>
-            <thead><tr>${cols.map(c => `<th class="${c.a || ''}${c.ha ? ' hcenter' : ''}">${c.h}</th>`).join('')}</tr></thead>
+            <thead><tr>${cols.map(c => `<th class="${keepAlign ? (c.a || '') : 'hcenter'}${keepAlign && c.ha ? ' hcenter' : ''}">${c.h}</th>`).join('')}</tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
         ${last ? (last === 'c' && cfg.lastCompact ? cfg.lastCompact : (cfg.last || '')) : `<div class="ap-notes center">Continued on next page — totals appear on the final page.</div>`}
         ${last && cfg.savings ? `<div class="ap-savings">${cfg.savings}</div>` : ''}
-        <div class="ap-footer"><strong>Thank you for your business.</strong><br>${cfg.footer || 'Computer-generated document. No signature required.'}<div class="ap-pw">Powered by Farhan Tanzid Shiyam</div></div>
+        <div class="ap-footer"><strong>Thank you for your business.</strong><br>${cfg.footer || 'Computer-generated document. No signature required.'}<div class="ap-pw">Powered by <strong>Farhan Tanzid Shiyam</strong></div>${cfg.title === 'Manual Collection Sheet' && window.RZ_VERSION ? `<span class="ap-ver">${window.RZ_VERSION}</span>` : ''}</div>
       </div></div>`;
     }
 
@@ -6286,9 +6287,9 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           { h: 'Name', w: 21 },
           { h: 'Address', w: 18 },
           { h: 'Source', w: 8, a: 'center' },
-          { h: 'Due', w: 12, a: 'right' },
-          { h: 'Paid', w: 12, a: 'right' },
-          { h: 'Outstanding', w: 13, a: 'right' },
+          { h: 'Total Due', w: 12, a: 'right' },
+          { h: 'Paid Amount', w: 12, a: 'right' },
+          { h: 'Current Due', w: 13, a: 'right' },
           { h: 'Status', w: 11, a: 'center' }
         ],
         rows: filteredCustomers.map((c, i) => [i + 1, `<strong>${escapeHtml(c.name)}</strong>`, escapeHtml(c.address || ''), escapeHtml(c.source || ''), rgceDueCell(c), formatMoneyOrZero(c.paid || 0), formatMoneyOrZero(getCurrentDue(c)), escapeHtml(getStatus(c))]),
@@ -6310,7 +6311,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       const cfg = {
         title: 'Manual Collection Sheet',
         meta: [['Date', new Date().toLocaleDateString('en-GB')], ['Records', filteredCustomers.length]],
-        pre: '<div class="ap-notes">Fill the “Paid” and “Remaining” columns by hand.</div>',
+        pre: '<div class="ap-notes">Fill the “Paid Amount” and “Current Due” columns by hand.</div>',
         section: 'Collection List',
         rowH: 28,
         cols: [
@@ -6318,11 +6319,11 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           { h: 'Name', w: 22, ha: 'center' },
           { h: 'Address', w: 17, ha: 'center' },
           { h: 'Source', w: 8, a: 'center', ha: 'center' },
-          { h: 'Opening Due', w: 14, a: 'center', ha: 'center' },
-          { h: 'Paid (fill)', w: 17, a: 'right', ha: 'center' },
-          { h: 'Remaining (fill)', w: 17, a: 'right', ha: 'center' }
+          { h: 'Total Due', w: 14, a: 'center', ha: 'center' },
+          { h: 'Paid Amount', w: 17, a: 'center', ha: 'center' },
+          { h: 'Current Due', w: 17, a: 'center', ha: 'center' }
         ],
-        rows: filteredCustomers.map((c, i) => [i + 1, `<strong>${escapeHtml(c.name)}</strong>`, escapeHtml(c.address || ''), escapeHtml(c.source || ''), rgceDueCell(c), '', '']),
+        rows: filteredCustomers.map((c, i) => [i + 1, `<strong>${escapeHtml(c.name)}</strong>`, escapeHtml(c.address || ''), escapeHtml(c.source || ''), `<span style="font-size:14px;line-height:1">${formatMoneyOrZero(c.due || 0)}</span>` + (getStatus(c) === 'Hidden Due' ? ' <span style="font-size:8px">(Hidden)</span>' : ''), '', '']),
         last: rgceBlankTotals('Manual Collection Sheet', false)
       };
       printReportWithQR(cfg, { reportUrl: buildLiveReportUrl('manual_collection') });
@@ -7771,9 +7772,9 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
               { h: 'Name', w: 21 },
               { h: 'Address', w: 18 },
               { h: 'Source', w: 8, a: 'center' },
-              { h: 'Due', w: 12, a: 'right' },
-              { h: 'Paid', w: 12, a: 'right' },
-              { h: 'Outstanding', w: 13, a: 'right' },
+              { h: 'Total Due', w: 12, a: 'right' },
+              { h: 'Paid Amount', w: 12, a: 'right' },
+              { h: 'Current Due', w: 13, a: 'right' },
               { h: 'Status', w: 11, a: 'center' }
             ],
             rows: list.map((c, i) => [i + 1, `<strong>${escHSafe(c.name)}</strong>`, escHSafe(c.address || ''), escHSafe(c.source || ''), money(c.due || 0), money(c.paid || 0), money(getCurDue(c)), escHSafe(getStat(c))]),
@@ -7785,7 +7786,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           cfg = {
             title: 'Manual Collection Sheet',
             meta: [['Date', new Date().toLocaleDateString('en-GB')], ['Records', list.length]],
-            pre: '<div class="ap-notes">Fill the “Paid” and “Remaining” columns by hand.</div>',
+            pre: '<div class="ap-notes">Fill the “Paid Amount” and “Current Due” columns by hand.</div>',
             section: 'Collection List',
             rowH: 28,
             cols: [
@@ -7793,9 +7794,9 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
               { h: 'Name', w: 22, ha: 'center' },
               { h: 'Address', w: 17, ha: 'center' },
               { h: 'Source', w: 8, a: 'center', ha: 'center' },
-              { h: 'Opening Due', w: 14, a: 'center', ha: 'center' },
-              { h: 'Paid (fill)', w: 17, a: 'right', ha: 'center' },
-              { h: 'Remaining (fill)', w: 17, a: 'right', ha: 'center' }
+              { h: 'Total Due', w: 14, a: 'center', ha: 'center' },
+              { h: 'Paid Amount', w: 17, a: 'center', ha: 'center' },
+              { h: 'Current Due', w: 17, a: 'center', ha: 'center' }
             ],
             rows: list.map((c, i) => [i + 1, `<strong>${escHSafe(c.name)}</strong>`, escHSafe(c.address || ''), escHSafe(c.source || ''), money(c.due || 0), '', '']),
             last: rgceBlankTotals('Manual Collection Sheet', true) + rgceConfBox()
@@ -7969,15 +7970,16 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       cfg = Object.assign({}, cfg, { pre: rgceStripStamps(cfg.pre || ''), last: rgceStripStamps(cfg.last || '') });
       const cols = cfg.cols || [];
       const rows = cfg.rows || [];
+      const keepAlign = cfg.title === 'Summary Report' || titleLabel === 'Summary Report';   // Summary keeps its own alignment; other live report tables are centered
       const rowsHTML = rows.map(r =>
         '<tr>' + cols.map((c, j) => {
-          const styleAlign = c.a === 'right' ? 'text-align:right;' : c.a === 'center' ? 'text-align:center;' : '';
+          const styleAlign = keepAlign ? (c.a === 'right' ? 'text-align:right;' : c.a === 'center' ? 'text-align:center;' : '') : 'text-align:center;';
           const bold = c.b ? 'font-weight:700;' : '';
           return `<td style="padding:8px 10px;border-bottom:1px solid var(--border);font-size:12px;vertical-align:middle;${styleAlign}${bold}">${r[j] == null ? '' : r[j]}</td>`;
         }).join('') + '</tr>'
       ).join('');
       const colsHTML = cols.map(c => {
-        const align = c.ha === 'center' ? 'text-align:center;' : c.a === 'right' ? 'text-align:right;' : c.a === 'center' ? 'text-align:center;' : 'text-align:left;';
+        const align = keepAlign ? (c.ha === 'center' ? 'text-align:center;' : c.a === 'right' ? 'text-align:right;' : c.a === 'center' ? 'text-align:center;' : 'text-align:left;') : 'text-align:center;';
         return `<th style="padding:9px 10px;font-size:10px;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);border-bottom:2px solid var(--border);${align}">${c.h}</th>`;
       }).join('');
       const metaHTML = (cfg.meta || []).map(m => `<div style="font-size:11px;color:rgba(255,255,255,0.85);margin-top:3px;">${m[0]}: <strong style="color:#fff;">${escHSafe(m[1])}</strong></div>`).join('');
@@ -13277,7 +13279,8 @@ html body.dark-mode #rhPay .rzy-slipbtn{color:#8fc3ee;border-color:#8fc3ee}
 </style>
 <style id="rz-ic">.rzy-ic{flex:none;display:block}#rhPay .rzy-bd .rzy-ic,#rzySlip .rzs-badge .rzy-ic{width:19px;height:19px}</style>
 <style id="rz-added-css">.rz-added{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin:0 0 10px;font-size:12.5px;font-weight:500;color:#6b7785;text-align:right}.rz-added svg{flex:none}body.dark-mode .rz-added{color:#a9b4c0}.rz-notes-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px}.rz-notes-row .rz-added{margin:0}.rz-addcol{display:flex;flex-direction:column;align-items:flex-end;gap:2px;margin-left:auto}.rz-addcol .rz-added{margin:0}.rz-det-btn{background:none;border:0;padding:2px 0;font:600 12px inherit;font-family:inherit;color:#1f4e79;text-decoration:underline;cursor:pointer}.rz-det{margin-top:8px;padding:9px 12px;border:1px solid #dfe5ec;border-radius:10px;font-size:13px;line-height:1.5;display:grid;gap:3px;color:#2c3a4a}.rz-det[hidden]{display:none}body.dark-mode .rz-det-btn{color:#8fc3ee}body.dark-mode .rz-det{border-color:#2c3644;color:#d5dde6}</style>
-<style id="rz-print-pw">.auto-page .ap-pw{margin-top:2px;font-size:7.5px;line-height:1.2;letter-spacing:.2px;color:#555;font-weight:400}</style>
+<style id="rz-print-pw">.auto-page .ap-pw{margin-top:2px;font-size:7.5px;line-height:1.2;letter-spacing:.2px;color:#555;font-weight:400}.auto-page .ap-pw strong{font-weight:700}</style>
 <style id="rz-ts">#rzTsWarn{position:sticky;top:0;z-index:5001;padding:9px 14px;background:#fde6e6;color:#8a1c1c;border-bottom:2px solid #c62828;font-size:13px;font-weight:600;line-height:1.45}body.dark-mode #rzTsWarn{background:#3a1414;color:#ffb4ae;border-bottom-color:#a33}#rzTsBanner{position:sticky;top:0;z-index:5000;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 14px;background:#fff3d6;color:#5a3b00;border-bottom:2px solid #e0a800;font-size:13.5px;font-weight:600;line-height:1.45}#rzTsBanner .ts-x{flex:none;border:0;background:transparent;color:inherit;font-size:18px;line-height:1;cursor:pointer;padding:0 4px}body.dark-mode #rzTsBanner{background:#3a2a08;color:#ffd98a;border-bottom-color:#b88a1a}.ts-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.ts-row select,.ts-row input{flex:1;min-width:110px;padding:9px 10px;border:1px solid var(--border-strong);border-radius:6px;background:var(--input-bg);color:var(--text);font:inherit}.ts-status{font-size:12.5px;color:var(--text-muted,#5a6877);margin-top:2px}.ts-lock{padding:10px 12px;border:1px dashed var(--border-strong);border-radius:6px;background:var(--input-bg);font-size:14px}.ts-box{padding-bottom:14px;border-bottom:1px solid var(--border)}</style>
+<style id="rz-print-ver">.auto-page .ap-footer{position:relative}.auto-page .ap-ver{position:absolute;right:0;bottom:0;font-size:7.5px;line-height:1.2;color:#555;font-weight:400}</style>
 </body>
 </html>
