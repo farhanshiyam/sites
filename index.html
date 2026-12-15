@@ -1231,6 +1231,14 @@ border-top: 1px dashed #000; margin-top: auto; line-height: 1.4; flex: 0 0 auto;
 .auto-page .ap-both-label { font-size: 9px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; text-align: center; padding-bottom: 2px; border-bottom: 1px dotted #000; margin-bottom: 4px; flex: 0 0 auto; }
 .auto-page .ap-cut-line { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; font-size: 7.5px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; padding: 3px 0; }
 .auto-page .ap-cut-line::before, .auto-page .ap-cut-line::after { content: ''; flex: 1; border-top: 1px dashed #000; }
+.rp-view { max-height: 64vh; overflow: auto; background: #cfd6de; border-radius: 10px; padding: 14px 10px; }
+.rp-box { margin: 0 auto; position: relative; }
+.rp-pages { width: 210mm; transform-origin: top left; }
+.rp-pages .auto-page { box-sizing: content-box; padding: 10mm; margin: 0 0 14px; box-shadow: 0 2px 12px rgba(0,0,0,.28); }
+.rp-pages .auto-page * { background: #fff !important; color: #000 !important; }
+.rp-pages .ap-table th, .rp-pages .ap-table td, .rp-pages .ap-plain th, .rp-pages .ap-plain td { border: 1px solid #000 !important; }
+.rp-pages .ap-table tr.fill td { border-top: 0 !important; }
+.rp-pages .auto-page img.rgce-stamp { background: transparent !important; }
 @media print {
 @page { margin: 10mm; size: A4; }
 html, body { background: #fff !important; color: #000 !important; display: block !important; margin: 0 !important; padding: 0 !important; }
@@ -2054,9 +2062,10 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         <div class="sidebar-item" data-action="liveStats"><i class="fas fa-chart-bar"></i><span class="sidebar-label">Live Stats</span></div>
         <div class="sidebar-item" data-action="whatsapp"><i class="fab fa-whatsapp"></i><span class="sidebar-label">WhatsApp Messages</span></div>
         </div>
-        <div class="sidebar-group" style="--n:2"><div class="sidebar-section-title">Reports &amp; Data</div>
+        <div class="sidebar-group" style="--n:3"><div class="sidebar-section-title">Reports &amp; Data</div>
         <div class="sidebar-item" data-action="summaryReport"><i class="fas fa-file-alt"></i><span class="sidebar-label">Summary Report</span></div>
         <div class="sidebar-item" data-action="printReport"><i class="fas fa-print"></i><span class="sidebar-label">Print Report</span></div>
+        <div class="sidebar-item" data-action="manualReport"><i class="fas fa-file"></i><span class="sidebar-label">Manual Report</span></div>
         </div>
         <div class="sidebar-group" style="--n:4"><div class="sidebar-section-title">Sync &amp; Backup</div>
         <div class="sidebar-item" data-action="googleSheets"><i class="fas fa-table"></i><span class="sidebar-label">Customer Data Sheet</span></div>
@@ -3232,10 +3241,9 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       return url;
     }
 
-    function printReportWithQR(cfg, opts) {
+    /* adds the QR block to a report config; the same step is used for the real print and for the preview in the modal */
+    function rgcePrepareReportCfg(cfg, url, opts) {
       opts = opts || {};
-      const url = opts.snapshotUrl || publishReportSnapshot(cfg);
-
       cfg.qrUrl = url;
       cfg.qrLabel = opts.qrLabel || 'Scan';
 
@@ -3259,16 +3267,23 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         </div>`;
       }
       cfg.last = (cfg.last || '') + footerQR;
-
-      const refMeta = (cfg.meta || []).find(m => m && m[0] === 'Ref');
-      const go = () => triggerPrint(printBuild(cfg), makePrintFileName(cfg.title, refMeta ? refMeta[1] : ''));
-      /* Bangla in the table: wait (max 3 s) for Hind Siliguri / Baloo Da 2, so rows are measured and paged with the real font */
+    }
+    /* Bangla in the table: wait (max 3 s) for Hind Siliguri / Baloo Da 2, so rows are measured and paged with the real font */
+    function rgceAfterReportFonts(cfg, go) {
       const bnText = JSON.stringify([cfg.rows, cfg.pre, cfg.last]);
       if (/[\u0980-\u09FF]/.test(bnText) && document.fonts && document.fonts.load) {
         const ld = [];
         [400, 700].forEach(w => ld.push(document.fonts.load(w + ' 11px "Hind Siliguri"', '\u0986\u0995'), document.fonts.load(w + ' 11px "Baloo Da 2"', '\u09E6\u09E7\u09E8')));
         Promise.race([Promise.all(ld), new Promise(r => setTimeout(r, 3000))]).then(go, go);
       } else go();
+    }
+    function printReportWithQR(cfg, opts) {
+      opts = opts || {};
+      const url = opts.snapshotUrl || publishReportSnapshot(cfg);
+      rgcePrepareReportCfg(cfg, url, opts);
+
+      const refMeta = (cfg.meta || []).find(m => m && m[0] === 'Ref');
+      rgceAfterReportFonts(cfg, () => triggerPrint(printBuild(cfg), makePrintFileName(cfg.title, refMeta ? refMeta[1] : '')));
     }
 
     const PRINT_BRAND = `<div style="display:flex;align-items:center;gap:9px"><img src="${window.RZ_ICON || ''}" alt="" style="height:42px;width:42px;border-radius:9px;display:block;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact" onerror="this.remove()"><div><div class="ap-brand">Roza Gift Corner &amp; Electric</div><div class="ap-brand-meta">${SHOP_INFO.address}<br>Phone: ${SHOP_INFO.phone}</div></div></div>`;
@@ -6275,7 +6290,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       return getStatus(c) === 'Hidden Due' ? base + ' (Hidden)' : base;
     }
 
-    function printFilteredReport() {
+    function rgceBuildCustomerReport() {
       applyFilters();
       const search = appliedSearchTerm;
       const addr = document.getElementById('filterAddress').value;
@@ -6305,17 +6320,20 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         rows: filteredCustomers.map((c, i) => [i + 1, `<strong>${escapeHtml(c.name)}</strong>`, escapeHtml(c.address || ''), escapeHtml(c.source || ''), rgceDueCell(c), formatMoneyOrZero(c.paid || 0), formatMoneyOrZero(getCurrentDue(c)), escapeHtml(getStatus(c))]),
         last: rgceBlankTotals('Customer Report', false)
       };
-      printReportWithQR(cfg, {
-        reportUrl: buildLiveReportUrl('customer_report', {
-          q: search || '',
-          addr: addr || '',
-          status: stat || '',
-          source: src || ''
-        })
-      });
+      return {
+        cfg,
+        opts: {
+          reportUrl: buildLiveReportUrl('customer_report', {
+            q: search || '',
+            addr: addr || '',
+            status: stat || '',
+            source: src || ''
+          })
+        }
+      };
     }
 
-    function printManualReport() {
+    function rgceBuildManualReport() {
       applyFilters();
 
       const cfg = {
@@ -6336,8 +6354,55 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         rows: filteredCustomers.map((c, i) => [i + 1, `<strong>${escapeHtml(c.name)}</strong>`, escapeHtml(c.address || ''), escapeHtml(c.source || ''), getStatus(c) === 'Hidden Due' ? '' : `<span style="font-size:14px;line-height:1">${formatMoneyOrZero(c.due || 0)}</span>`, '', '']),   /* hidden-due customers: Total Due cell left blank so it can be filled by hand */
         last: rgceBlankTotals('Manual Collection Sheet', false)
       };
-      printReportWithQR(cfg, { reportUrl: buildLiveReportUrl('manual_collection') });
+      return { cfg, opts: { reportUrl: buildLiveReportUrl('manual_collection') } };
     }
+
+    /* ===== REPORT PREVIEW: "Print Report" and "Manual Report" first show the report pages in a modal; the Print button inside it opens the print dialog ===== */
+    const RGCE_REPORT_KINDS = {
+      customer: { slug: 'print-report', name: 'Customer Report', btn: 'Print Report', build: () => rgceBuildCustomerReport() },
+      manual: { slug: 'manual-report', name: 'Manual Collection Sheet', btn: 'Print Manual Report', build: () => rgceBuildManualReport() }
+    };
+    function openReportPreview(kind) {
+      const K = RGCE_REPORT_KINDS[kind]; if (!K) return;
+      rgceSetModal(K.slug);
+      const body = `<div id="rpInfo" style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">Preparing preview…</div>
+        <div class="rp-view" id="rpView"><div class="rp-box" id="rpBox"><div class="rp-pages" id="rpPages"></div></div></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px;">This is how the page will print. The QR code here is only a sample; a new one is created when you press Print.</div>`;
+      const footer = `<button class="btn btn-primary" id="rpPrintBtn" disabled><i class="fas fa-print"></i> ${K.btn}</button><button class="btn" id="rpCloseBtn">Close</button>`;
+      openModal('Print Preview – ' + K.name, body, footer, true);
+      const view = document.getElementById('rpView'), box = document.getElementById('rpBox'), pages = document.getElementById('rpPages');
+      const info = document.getElementById('rpInfo'), pbtn = document.getElementById('rpPrintBtn');
+      const alive = () => document.body.contains(view);
+      document.getElementById('rpCloseBtn').addEventListener('click', closeModal);
+      // the A4 pages are shown scaled down to the width of the modal
+      const fit = () => {
+        if (!alive()) return;
+        pages.style.transform = 'none'; box.style.width = ''; box.style.height = '';
+        const w = pages.offsetWidth; if (!w) return;
+        const sc = Math.min(1, (view.clientWidth - 20) / w);
+        pages.style.transform = 'scale(' + sc + ')';
+        box.style.width = (w * sc) + 'px'; box.style.height = (pages.offsetHeight * sc) + 'px';
+      };
+      if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (!alive()) { ro.disconnect(); return; } fit(); }); ro.observe(view); }
+      // Print: build the report again (fresh settings and filters), save the online copy for the QR, open the print dialog
+      pbtn.addEventListener('click', () => { const fresh = K.build(); printReportWithQR(fresh.cfg, fresh.opts); });
+      try {
+        const built = K.build();
+        const pc = Object.assign({}, built.cfg);
+        rgcePrepareReportCfg(pc, getAppBaseUrl() + '?rpt=' + newReportId(), built.opts);   // sample QR only: nothing is saved online for a preview
+        rgceAfterReportFonts(pc, () => {
+          if (!alive()) return;
+          const html = printBuild(pc);
+          if (!html) { info.textContent = 'Preview is not available.'; pbtn.disabled = false; return; }
+          pages.innerHTML = html;
+          try { rgceHydrateStamps(pages); } catch (e) {}
+          info.textContent = 'Records: ' + built.cfg.rows.length + '   |   Pages: ' + pages.querySelectorAll('.auto-page').length;
+          fit(); pbtn.disabled = false;
+        });
+      } catch (e) { console.warn('report preview failed', e); info.textContent = 'The preview could not be built, but you can still print.'; pbtn.disabled = false; }
+    }
+    function printFilteredReport() { openReportPreview('customer'); }   // sidebar "Print Report" and the "Print Filtered" button
+    function printManualReport() { openReportPreview('manual'); }        // sidebar "Manual Report" and the Manual Report button in the filter section
 
     /* ============================================================
        INVOICE SYSTEM
@@ -8790,6 +8855,7 @@ function tsRefresh() {
         case 'liveStats': if (!currentUser) openLiveStats(); else promptPassword('Enter password for Live Stats', ADMIN_PASSWORDS.summaryAccess, openLiveStats); break;
         case 'summaryReport': if (!currentUser) openSummaryReport(); else promptPassword('Enter password for Summary Report', ADMIN_PASSWORDS.summaryAccess, openSummaryReport); break;
         case 'printReport': printFilteredReport(); break;
+        case 'manualReport': printManualReport(); break;
         case 'backupRestore': openBackupRestoreModal(); break;
         case 'telegramBackup': openTelegramSetup(); break;
         case 'whatsapp': if (window.__rgceGoView) window.__rgceGoView('whatsapp'); break;
@@ -8892,13 +8958,13 @@ function tsRefresh() {
     var RGCE_ROUTER_ON = !!(window.history && history.pushState) && /^https?:$/.test(location.protocol) && !RGCE_IS_PUBLIC_VIEW;
     var RGCE_SLUGS = {            // sidebar action  ->  URL name
       transactionTracking: 'transactions', advancedFilter: 'filter', liveStats: 'live-stats',
-      summaryReport: 'summary-report', backupRestore: 'backup',
+      summaryReport: 'summary-report', printReport: 'print-report', manualReport: 'manual-report', backupRestore: 'backup',
       telegramBackup: 'telegram-backup', googleSheets: 'google-sheets', createInvoice: 'invoice',
       allInvoices: 'invoices',
       shopDetails: 'shop-details',
       developerInfo: 'developer', help: 'help'
     };
-    var RGCE_MODAL_ACTIONS = ['transactionTracking', 'liveStats', 'summaryReport', 'backupRestore',
+    var RGCE_MODAL_ACTIONS = ['transactionTracking', 'liveStats', 'summaryReport', 'printReport', 'manualReport', 'backupRestore',
       'telegramBackup', 'googleSheets', 'allInvoices',
       'shopDetails', 'developerInfo', 'help'];
     var RGCE_SLUG_TO_ACTION = {};
