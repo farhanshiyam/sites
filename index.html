@@ -2054,9 +2054,8 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         <div class="sidebar-item" data-action="liveStats"><i class="fas fa-chart-bar"></i><span class="sidebar-label">Live Stats</span></div>
         <div class="sidebar-item" data-action="whatsapp"><i class="fab fa-whatsapp"></i><span class="sidebar-label">WhatsApp Messages</span></div>
         </div>
-        <div class="sidebar-group" style="--n:3"><div class="sidebar-section-title">Reports &amp; Data</div>
+        <div class="sidebar-group" style="--n:2"><div class="sidebar-section-title">Reports &amp; Data</div>
         <div class="sidebar-item" data-action="summaryReport"><i class="fas fa-file-alt"></i><span class="sidebar-label">Summary Report</span></div>
-        <div class="sidebar-item" data-action="liveCharts"><i class="fas fa-chart-line"></i><span class="sidebar-label">Live Charts</span></div>
         <div class="sidebar-item" data-action="printReport"><i class="fas fa-print"></i><span class="sidebar-label">Print Report</span></div>
         </div>
         <div class="sidebar-group" style="--n:4"><div class="sidebar-section-title">Sync &amp; Backup</div>
@@ -8212,52 +8211,24 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         </div>
         <div style="font-size:8px;margin-top:2px;">Charts use recorded transaction history.</div>`;
     }
-    function openLiveCharts() {
-      rgceSetModal('live-charts');
-      const body = `
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
-          <label style="font-size:12px;font-weight:700;">Range</label>
-          <select id="lcRange" class="page-size-select"><option value="6">Last 6 months</option><option value="12">Last 12 months</option></select>
-          <span style="font-size:12px;font-weight:700;color:var(--success);">● Live</span>
-          <span id="lcStamp" style="font-size:11px;color:var(--muted);"></span>
-        </div>
-        <div id="lcBody"></div>
-        <div style="font-size:11px;color:var(--muted);margin-top:10px;">Charts are built from recorded transaction history and update automatically when data changes.</div>`;
-      openModal('Live Charts', body, '<button class="btn btn-outline" id="lcRefreshBtn"><i class="fas fa-rotate"></i> Refresh</button><button class="btn" id="lcCloseBtn">Close</button>', true);
-      const wrap = document.getElementById('lcBody'), sel = document.getElementById('lcRange');
-      let lastSig = '';
-      const sigNow = () => customers.length + '|' + customers.reduce((a, c) => a + (c.due || 0) * 3 + (c.paid || 0) + (c.transactionHistory || []).length, 0) + '|' + sel.value;
-      const render = force => {
-        const st = document.getElementById('lcStamp'); if (st) st.textContent = 'Checked ' + new Date().toLocaleTimeString();
-        const sig = sigNow(); if (!force && sig === lastSig) return; lastSig = sig;
-        const m = parseInt(sel.value, 10) || 6;
-        wrap.innerHTML = `<div style="margin-bottom:16px;">${rgceSvgFlow(customers, m, m > 6 ? 760 : 560)}</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;">
-            <div>${rgceSvgStatus(customers, 380)}</div><div>${rgceSvgTop(customers, 380)}</div></div>`;
-      };
-      render(true);
-      sel.addEventListener('change', () => render(true));
-      document.getElementById('lcRefreshBtn').addEventListener('click', () => render(true));
-      document.getElementById('lcCloseBtn').addEventListener('click', closeModal);
-      if (txnRefreshTimer) clearInterval(txnRefreshTimer);
-      txnRefreshTimer = setInterval(() => {
-        if (!document.getElementById('lcBody')) { clearInterval(txnRefreshTimer); txnRefreshTimer = null; return; }
-        render(false);
-      }, 4000);
-    }
-
+    /* ===== SUMMARY REPORT + LIVE CHARTS: one modal. The summary numbers and the charts refresh themselves when the data changes, and one Print button prints the one-page report that already contains both. ===== */
     function openSummaryReport() {
       rgceSetModal('summary-report');
-      const totalCustomers = customers.length;
-      const totalDue = customers.reduce((s, c) => s + (c.due || 0), 0);
-      const totalPaid = customers.reduce((s, c) => s + (c.paid || 0), 0);
-      const netOutstanding = customers.reduce((s, c) => s + getCurrentDue(c), 0);
-      const withDue = customers.filter(c => { const s = getStatus(c); return s === 'Due' || s === 'Partial Paid'; }).length;
-      const paidCustomers = customers.filter(c => getStatus(c) === 'Paid').length;
-      const partialPaid = customers.filter(c => getStatus(c) === 'Partial Paid').length;
-      const avgDue = totalCustomers > 0 ? netOutstanding / totalCustomers : 0;
-
-      const body = `
+      // every number is calculated from the current customer list each time (modal refresh + printout are always current)
+      const calc = () => {
+        const totalCustomers = customers.length;
+        const totalDue = customers.reduce((s, c) => s + (c.due || 0), 0);
+        const totalPaid = customers.reduce((s, c) => s + (c.paid || 0), 0);
+        const netOutstanding = customers.reduce((s, c) => s + getCurrentDue(c), 0);
+        const withDue = customers.filter(c => { const s = getStatus(c); return s === 'Due' || s === 'Partial Paid'; }).length;
+        const paidCustomers = customers.filter(c => getStatus(c) === 'Paid').length;
+        const partialPaid = customers.filter(c => getStatus(c) === 'Partial Paid').length;
+        const avgDue = totalCustomers > 0 ? netOutstanding / totalCustomers : 0;
+        return { totalCustomers, totalDue, totalPaid, netOutstanding, withDue, paidCustomers, partialPaid, avgDue };
+      };
+      const summaryHTML = () => {
+        const { totalCustomers, totalDue, totalPaid, netOutstanding, withDue, paidCustomers, partialPaid, avgDue } = calc();
+        return `
         <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
           <div class="preview-item"><div class="preview-label">Total Customers</div><div class="preview-value">${totalCustomers}</div></div>
           <div class="preview-item"><div class="preview-label">Total Due</div><div class="preview-value">${formatMoneyOrZero(totalDue)}</div></div>
@@ -8281,10 +8252,42 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           </tbody>
         </table>
       `;
-      const footer = `<button class="btn btn-primary" id="printSummaryBtn">Print Summary</button><button class="btn" id="closeSummaryBtn">Close</button>`;
+      };
+      const body = `<div id="smTop"></div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 10px;">
+          <strong style="font-size:13px;">Trends</strong>
+          <label style="font-size:12px;font-weight:700;">Range</label>
+          <select id="smRange" class="page-size-select"><option value="6">Last 6 months</option><option value="12">Last 12 months</option></select>
+          <span style="font-size:12px;font-weight:700;color:var(--success);">● Live</span>
+          <span id="smStamp" style="font-size:11px;color:var(--muted);"></span>
+        </div>
+        <div id="smCharts"></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:10px;">Charts are built from recorded transaction history and update automatically when data changes.</div>`;
+      const footer = `<button class="btn btn-outline" id="smRefreshBtn"><i class="fas fa-rotate"></i> Refresh</button><button class="btn btn-primary" id="printSummaryBtn">Print Summary</button><button class="btn" id="closeSummaryBtn">Close</button>`;
       openModal('Summary Report', body, footer, true);
+      const top = document.getElementById('smTop'), smCharts = document.getElementById('smCharts'), sel = document.getElementById('smRange');
+      let lastSig = '';
+      const sigNow = () => customers.length + '|' + customers.reduce((a, c) => a + (c.due || 0) * 3 + (c.paid || 0) + (c.transactionHistory || []).length, 0) + '|' + sel.value;
+      const render = force => {
+        const st = document.getElementById('smStamp'); if (st) st.textContent = 'Checked ' + new Date().toLocaleTimeString();
+        const sig = sigNow(); if (!force && sig === lastSig) return; lastSig = sig;
+        const m = parseInt(sel.value, 10) || 6;
+        top.innerHTML = summaryHTML();
+        smCharts.innerHTML = `<div style="margin-bottom:16px;">${rgceSvgFlow(customers, m, m > 6 ? 760 : 560)}</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;">
+            <div>${rgceSvgStatus(customers, 380)}</div><div>${rgceSvgTop(customers, 380)}</div></div>`;
+      };
+      render(true);
+      sel.addEventListener('change', () => render(true));
+      document.getElementById('smRefreshBtn').addEventListener('click', () => render(true));
       document.getElementById('closeSummaryBtn').addEventListener('click', closeModal);
+      if (txnRefreshTimer) clearInterval(txnRefreshTimer);
+      txnRefreshTimer = setInterval(() => {
+        if (!document.getElementById('smTop')) { clearInterval(txnRefreshTimer); txnRefreshTimer = null; return; }
+        render(false);
+      }, 4000);
       document.getElementById('printSummaryBtn').addEventListener('click', () => {
+        const { totalCustomers, totalDue, totalPaid, netOutstanding, withDue, paidCustomers, partialPaid, avgDue } = calc();
         const cfg = {
           title: 'Summary Report',
           meta: [['Date', new Date().toLocaleDateString('en-GB')]],
@@ -8786,7 +8789,6 @@ function tsRefresh() {
         case 'advancedFilter': { if (window.__rgceGoView) window.__rgceGoView('customers'); const _af = document.getElementById('advancedFilterRow'); _af.classList.toggle('visible'); if (_af.classList.contains('visible')) rgceSetPanel('filter'); else rgceClearPanel('filter'); break; }
         case 'liveStats': if (!currentUser) openLiveStats(); else promptPassword('Enter password for Live Stats', ADMIN_PASSWORDS.summaryAccess, openLiveStats); break;
         case 'summaryReport': if (!currentUser) openSummaryReport(); else promptPassword('Enter password for Summary Report', ADMIN_PASSWORDS.summaryAccess, openSummaryReport); break;
-        case 'liveCharts': if (!currentUser) openLiveCharts(); else promptPassword('Enter password for Live Charts', ADMIN_PASSWORDS.summaryAccess, openLiveCharts); break;
         case 'printReport': printFilteredReport(); break;
         case 'backupRestore': openBackupRestoreModal(); break;
         case 'telegramBackup': openTelegramSetup(); break;
@@ -8890,17 +8892,18 @@ function tsRefresh() {
     var RGCE_ROUTER_ON = !!(window.history && history.pushState) && /^https?:$/.test(location.protocol) && !RGCE_IS_PUBLIC_VIEW;
     var RGCE_SLUGS = {            // sidebar action  ->  URL name
       transactionTracking: 'transactions', advancedFilter: 'filter', liveStats: 'live-stats',
-      summaryReport: 'summary-report', liveCharts: 'live-charts', backupRestore: 'backup',
+      summaryReport: 'summary-report', backupRestore: 'backup',
       telegramBackup: 'telegram-backup', googleSheets: 'google-sheets', createInvoice: 'invoice',
       allInvoices: 'invoices',
       shopDetails: 'shop-details',
       developerInfo: 'developer', help: 'help'
     };
-    var RGCE_MODAL_ACTIONS = ['transactionTracking', 'liveStats', 'summaryReport', 'liveCharts', 'backupRestore',
+    var RGCE_MODAL_ACTIONS = ['transactionTracking', 'liveStats', 'summaryReport', 'backupRestore',
       'telegramBackup', 'googleSheets', 'allInvoices',
       'shopDetails', 'developerInfo', 'help'];
     var RGCE_SLUG_TO_ACTION = {};
     Object.keys(RGCE_SLUGS).forEach(function (a) { RGCE_SLUG_TO_ACTION[RGCE_SLUGS[a]] = a; });
+    RGCE_SLUG_TO_ACTION['live-charts'] = 'summaryReport';   // old /live-charts links open the merged Summary Report + charts modal
 
     var rgceModalPath = '', rgcePanelPath = '', rgceActual = '';
     /* page = Home or Customers (address: <base>customers). Modals/panels live under the page they were opened on. */
@@ -10558,7 +10561,7 @@ background: var(--panel-alt); color: var(--text); font-family: inherit; font-siz
     'Sync & Backup':'সিংক ও ব্যাকআপ','System Tools':'সিস্টেম টুলস','Refresh Data':'ডেটা রিফ্রেশ','Data Management':'ডেটা ব্যবস্থাপনা','Integrations':'ইন্টিগ্রেশন','Share App':'অ্যাপ শেয়ার','Website address':'ওয়েবসাইটের ঠিকানা','Share':'শেয়ার','Download Image':'ইমেজ ডাউনলোড','Copy Link':'লিংক কপি','Enter amount':'টাকার পরিমাণ লিখুন',
     'After this entry':'এই এন্ট্রির পরে','Full Due':'সম্পূর্ণ বাকি','Amount Received':'গৃহীত টাকা','Due Amount to Add':'যোগ করার বাকি টাকা','Adjustment Amount':'সমন্বয়ের টাকা','Customer paid money now. It reduces the current due.':'কাস্টমার এখন টাকা দিয়েছে। এতে বর্তমান বাকি কমবে।','Add extra due to this customer (for example new goods taken on credit).':'এই কাস্টমারের বাকি বাড়ান (যেমন বাকিতে নতুন মাল নিলে)।','Correct the due amount. Choose Increase or Decrease.':'বাকির হিসাব ঠিক করুন। বৃদ্ধি বা হ্রাস বেছে নিন।',
     'Dashboard':'ড্যাশবোর্ড','Refresh from Cloud':'ক্লাউড থেকে রিফ্রেশ','Transaction Tracking':'লেনদেন ট্র্যাকিং','Advanced Filter':'অ্যাডভান্সড ফিল্টার','Live Stats':'লাইভ পরিসংখ্যান',
-    'Reports & Data':'রিপোর্ট ও ডেটা','Summary Report':'সারসংক্ষেপ রিপোর্ট','Live Charts':'লাইভ চার্ট','Print Report':'রিপোর্ট প্রিন্ট','Backup / Restore':'ব্যাকআপ / রিস্টোর','Telegram Backup':'টেলিগ্রাম ব্যাকআপ','Google Sheets Sync':'গুগল শিট সিংক','Customer Data Sheet':'কাস্টমার ডেটা শিট','Sync & Backup':'সিঙ্ক ও ব্যাকআপ','Transactions Ledger':'লেনদেন খাতা',
+    'Reports & Data':'রিপোর্ট ও ডেটা','Summary Report':'সারসংক্ষেপ রিপোর্ট','Print Report':'রিপোর্ট প্রিন্ট','Backup / Restore':'ব্যাকআপ / রিস্টোর','Telegram Backup':'টেলিগ্রাম ব্যাকআপ','Google Sheets Sync':'গুগল শিট সিংক','Customer Data Sheet':'কাস্টমার ডেটা শিট','Sync & Backup':'সিঙ্ক ও ব্যাকআপ','Transactions Ledger':'লেনদেন খাতা',
     'Invoice System':'ইনভয়েস সিস্টেম','Create Invoice':'ইনভয়েস তৈরি','All Invoices':'সব ইনভয়েস',
     'Information':'তথ্য','Shop Details':'দোকানের তথ্য','Developer Info':'ডেভেলপার তথ্য','Menu':'মেনু','Total:':'মোট:','Dark':'ডার্ক',
     'Refresh':'রিফ্রেশ','Sync':'সিংক','Backup':'ব্যাকআপ','Add Customer':'কাস্টমার যোগ','Logout':'লগআউট','Login':'লগইন','Please login to view your data.':'ডেটা দেখতে অনুগ্রহ করে লগইন করুন।','Language / ভাষা':'ভাষা / Language',
