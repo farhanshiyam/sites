@@ -42,47 +42,24 @@
     var m = document.createElement('link');
     m.rel = 'manifest'; m.href = window.__APP_BASE + 'manifest.json';
     document.head.appendChild(m);
-    /* ---- Bangla font: Noto Sans Bengali (variable weight), self-hosted in fonts/ ---- */
+    /* ---- App font: Hind Siliguri (all text, 4 weights) + Baloo Da 2 (Bangla digits only), self-hosted in the fonts2/ folder.
+            Bangla digits use Baloo Da 2 because it comes first in every font list; if that file is missing the digits simply fall back to Hind Siliguri. ---- */
     try {
-      var fb = window.__APP_BASE + 'fonts/';
-      var face = function (file, range) {
-        return "@font-face{font-family:'NotoBnWeb';src:url('" + fb + file + "') format('woff2');font-weight:100 900;font-style:normal;font-display:swap;unicode-range:" + range + ";}";
-      };
+      var fb = (window.__APP_BASE || '') + 'fonts2/';
       var fs = document.createElement('style');
       fs.id = 'rgce-bn-font';
-      fs.textContent =
-        face('noto-sans-bengali-latin-wght-normal.woff2', 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD') +
-        face('noto-sans-bengali-latin-ext-wght-normal.woff2', 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF') +
-        face('noto-sans-bengali-bengali-wght-normal.woff2', 'U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+20B9,U+25CC');
+      fs.textContent = [['Regular', 400], ['Medium', 500], ['SemiBold', 600], ['Bold', 700]].map(function (w) {
+        return '@font-face{font-family:"Hind Siliguri";font-style:normal;font-weight:' + w[1] + ';font-display:swap;src:url("' + fb + 'HindSiliguri-' + w[0] + '.woff2") format("woff2")}';
+      }).join('') + '@font-face{font-family:"Baloo Da 2";font-style:normal;font-weight:400 800;font-display:swap;src:url("' + fb + 'BalooDa2-Digits.woff2") format("woff2");unicode-range:U+09E6-09EF}';
       document.head.appendChild(fs);
-      /* print-page tables: Bangla letters = Hind Siliguri, Bangla digits = Baloo Da 2 (digits only). The files sit in the fonts2/ folder of the app (Quicksand-Bold.woff2 stays in the app folder).
-         Hind Siliguri is registered under its own family name, limited to Bangla characters, so English text and numbers keep the current font. */
-      var ab = window.__APP_BASE || '', bnR = 'U+0964-0965,U+0980-09FE,U+200C-200D,U+25CC';
-      var pf = document.createElement('style');
-      pf.id = 'rgce-bn-print-font';
-      pf.textContent = [['Regular', 400], ['Medium', 500], ['SemiBold', 600], ['Bold', 700]].map(function (w) {
-        return '@font-face{font-family:"RzBnTable";font-style:normal;font-weight:' + w[1] + ';font-display:swap;src:url("' + ab + 'fonts2/HindSiliguri-' + w[0] + '.woff2") format("woff2");unicode-range:' + bnR + '}';
-      }).join('') + '@font-face{font-family:"Baloo Da 2";font-style:normal;font-weight:400 800;font-display:swap;src:url("' + ab + 'fonts2/BalooDa2-Digits.woff2") format("woff2");unicode-range:U+09E6-09EF}';
-      document.head.appendChild(pf);
-      window.addEventListener('load', function () {           // quietly load the print-table fonts in the background, so every print/invoice page is measured with the real font
-        setTimeout(function () {
-          try { [400, 700].forEach(function (w) { document.fonts.load(w + ' 11px "RzBnTable"', '\u0986\u0995'); document.fonts.load(w + ' 11px "Baloo Da 2"', '\u09E6\u09E7\u09E8'); }); } catch (e) {}
-        }, 2500);
-      });
-      var pl0 = document.createElement('link');               // Latin letters and digits are used on every screen: download them first
+      var pl0 = document.createElement('link');               // the regular weight is used on every screen: download it first
       pl0.rel = 'preload'; pl0.as = 'font'; pl0.type = 'font/woff2'; pl0.crossOrigin = 'anonymous';
-      pl0.href = fb + 'noto-sans-bengali-latin-wght-normal.woff2';
+      pl0.href = fb + 'HindSiliguri-Regular.woff2';
       document.head.appendChild(pl0);
-      window.addEventListener('load', function () {           // warm the font up so canvas drawings (share letterpad, slips) never fall back to another font
-        var warm = function () { try { ['400', '600', '700'].forEach(function (w) { document.fonts.load(w + ' 16px NotoBnWeb', 'Aa0\u0985').catch(function () {}); }); } catch (e) {} };
+      window.addEventListener('load', function () {           // warm the fonts up so canvas drawings (share letterpad, slips) and print pages never fall back to another font
+        var warm = function () { try { ['400', '500', '600', '700'].forEach(function (w) { document.fonts.load(w + ' 16px "Hind Siliguri"', 'Aa0\u0985').catch(function () {}); }); document.fonts.load('400 16px "Baloo Da 2"', '\u09E6\u09E7\u09E8').catch(function () {}); } catch (e) {} };
         (window.requestIdleCallback || function (f) { setTimeout(f, 800); })(warm);
       });
-      if (localStorage.getItem('rgce_lang') === 'bn') {      // Bangla was used last time: start downloading early
-        var pl = document.createElement('link');
-        pl.rel = 'preload'; pl.as = 'font'; pl.type = 'font/woff2'; pl.crossOrigin = 'anonymous';
-        pl.href = fb + 'noto-sans-bengali-bengali-wght-normal.woff2';
-        document.head.appendChild(pl);
-      }
     } catch (e) {}
   })(window.location);
 </script>
@@ -359,8 +336,8 @@ input, textarea, select, .print-area, .print-area * {
 img, i, .fab, .fas { -webkit-user-drag: none; pointer-events: none; }
 html { -webkit-touch-callout: none; }
 body {
-font-family: 'NotoBnWeb', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-"Helvetica Neue", Arial, "Noto Sans", sans-serif;
+font-family: 'Baloo Da 2','Hind Siliguri', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+"Helvetica Neue", Arial, sans-serif;
 font-size: 15px; background: var(--bg); color: var(--text); line-height: 1.5;
 min-height: 100vh; display: flex; flex-direction: column;
 -webkit-font-smoothing: antialiased;
@@ -1098,7 +1075,7 @@ font-size: 11px; color: var(--muted);
 .inv-prev-frame {
 border: 1px solid var(--border); border-radius: 8px;
 background: #fff; color: #1f2328; padding: 22px 26px;
-max-height: 62vh; overflow-y: auto; font-family: 'NotoBnWeb', "Helvetica Neue", Arial, sans-serif;
+max-height: 62vh; overflow-y: auto; font-family: 'Baloo Da 2','Hind Siliguri', "Helvetica Neue", Arial, sans-serif;
 }
 body.dark-mode .inv-prev-frame { background: #ffffff; color: #1f2328; }
 .inv-prev-actions {
@@ -1138,11 +1115,10 @@ pointer-events: none; z-index: -1;
 width: 190mm; height: 275mm;
 display: flex; flex-direction: column;
 overflow: hidden;
-font-family: 'NotoBnWeb','Segoe UI','Helvetica Neue',Arial,sans-serif;
+font-family: 'Baloo Da 2','Hind Siliguri','Segoe UI','Helvetica Neue',Arial,sans-serif;
 font-size: 11px; line-height: 1.35; color: #000; background: #fff;
 }
 .auto-page .ap-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-.auto-page table th, .auto-page table td { font-family: 'Baloo Da 2','RzBnTable','NotoBnWeb','Segoe UI','Helvetica Neue',Arial,sans-serif; }
 .auto-page .ap-header {
 display: flex; justify-content: space-between; align-items: flex-start;
 gap: 14px; padding-bottom: 4px; border-bottom: 1.5px solid #000;
@@ -1342,7 +1318,7 @@ body.dark-mode .invoice-filters input[type="date"]::-webkit-calendar-picker-indi
 .lang-btn:hover { background: rgba(255,255,255,.14); }
 .lang-btn.active { background: var(--h-active-bg); color: var(--h-active-text); font-weight: 600; }
 html[lang="bn"] body, html[lang="bn"] button, html[lang="bn"] input, html[lang="bn"] select, html[lang="bn"] textarea {
-font-family: 'NotoBnWeb', 'Noto Sans Bengali', 'Nirmala UI', 'Kalpurush', 'SolaimanLipi', 'Vrinda', 'Segoe UI', Arial, sans-serif;
+font-family: 'Baloo Da 2','Hind Siliguri', 'Nirmala UI', 'Kalpurush', 'SolaimanLipi', 'Vrinda', 'Segoe UI', Arial, sans-serif;
 }
 </style>
   <style id="rgce-login-first">
@@ -1446,7 +1422,7 @@ body.dark-mode #rgceHub #rhShop .nbtn:hover svg,body.dark-mode #rgceHub #rhChat 
 body.dark-mode #rgceHub #rhShop .nbtn:hover svg,body.dark-mode #rgceHub #rhPoll .nbtn:hover svg,body.dark-mode #rgceHub #rhDx .nbtn:hover svg{background:rgba(255,255,255,.4)}
 @media(max-width:600px){#rgceHub #rhShop .nbtn,#rgceHub #rhChat .nbtn{width:100%;justify-content:space-between}#rgceHub #rhShop .nbtn span,#rgceHub #rhChat .nbtn span{flex:1}}
 @media(max-width:600px){#rgceHub #rhShop .nbtn,#rgceHub #rhPoll .nbtn{width:100%;justify-content:space-between}#rgceHub #rhShop .nbtn span,#rgceHub #rhPoll .nbtn span{flex:1}}
-#rgceHub #rhDx{background:none;border:0;box-shadow:none;padding:0;border-radius:0;font:15px/1.45 Calibri,"Segoe UI",Arial,"Noto Sans Bengali",sans-serif}
+#rgceHub #rhDx{background:none;border:0;box-shadow:none;padding:0;border-radius:0;font:15px/1.45 Calibri,"Segoe UI",Arial,"Baloo Da 2","Hind Siliguri",sans-serif}
 #rgceHub #rhDx table.wt{width:100%;border-collapse:collapse;background:#fff;color:#000}
 #rgceHub #rhDx table.wt td{border:1px solid #000;padding:7px 10px;vertical-align:middle;color:#000;background:#fff}
 #rgceHub #rhDx input{display:block;width:100%;border:0;outline:0;background:transparent;color:#000;font:inherit;font-size:17px;letter-spacing:1px;padding:4px 0;-webkit-user-select:text;user-select:text}
@@ -1514,7 +1490,7 @@ body.dark-mode .rz-ann{background:#26323f;border-color:rgba(212,167,44,.55)}
 #rgceHub #rhDx .res>.sm{margin-top:8px}
 body.dark-mode #rgceHub #rhDx table.wt>thead>tr>th,body.dark-mode #rgceHub #rhDx table.rt th{background:#232a33;color:#e6edf3;border-color:#aeb8c4}
 body.dark-mode #rgceHub #rhDx table.rt td{background:#1a1e26;color:#e6edf3;border-color:#aeb8c4}
-#rgceHub #rhDx .dxh{margin:0 0 4px;font:800 clamp(26px,6vw,38px)/1.15 "Segoe UI","Noto Sans Bengali",Arial,sans-serif;letter-spacing:-.5px;color:var(--text,#142234)}
+#rgceHub #rhDx .dxh{margin:0 0 4px;font:800 clamp(26px,6vw,38px)/1.15 "Segoe UI","Baloo Da 2","Hind Siliguri",Arial,sans-serif;letter-spacing:-.5px;color:var(--text,#142234)}
 #rgceHub #rhDx .dxh em{font-style:normal;color:#e8590c}
 #rgceHub #rhDx .dxs{margin:0 0 12px;font-size:15px;color:var(--rh-muted,#5b6776)}
 body.dark-mode #rgceHub #rhDx .dxh{color:#f2f6fa}
@@ -1538,7 +1514,7 @@ body.dark-mode #rgceHub #rhDx .dxs{color:#a9b4c0}
 #rgceHub #rhDx .sm{font-size:clamp(14.5px,3vw,16.5px)!important}
 #rgceHub #rhDx table.dxnt{margin-top:8px}
 #rgceHub #rhDx table.dxnt td{padding:7px 10px;font-size:14px;line-height:1.45;text-align:left;display:table-cell}
-#rgceHub #rhDx table.dxnt .dxn-bn{margin-top:3px;font-family:"Noto Sans Bengali","Segoe UI",Arial,sans-serif}
+#rgceHub #rhDx table.dxnt .dxn-bn{margin-top:3px;font-family:"Baloo Da 2","Hind Siliguri","Segoe UI",Arial,sans-serif}
 #rgceHub #rhDx table.dxnt .dxn-ct{margin-top:5px;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14.5px;font-weight:700}
 #rgceHub #rhDx table.dxnt .dxn-ct a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 #rgceHub #rhDx table.dxnt .dxn-ct a:hover{text-decoration:underline}
@@ -1568,7 +1544,7 @@ body:not(.dark-mode) #rgceHub .hero::before{display:none}
 body:not(.dark-mode) #rgceHub .hero h1{color:var(--rh-navy,#0f2d4a)}
 body:not(.dark-mode) #rgceHub .hero p{color:var(--rh-muted,#5b6776);opacity:1}
 body:not(.dark-mode) #rgceHub .hero .eyebrow{color:#8a6a0a}
-.rz-ann{position:fixed;left:50%;bottom:18px;transform:translate(-50%,24px);opacity:0;z-index:2147483000;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:10px 12px 10px 16px;border-radius:999px;background:#0f3d36;color:#fff;font:600 14px/1.3 "NotoBnWeb","Segoe UI","Noto Sans Bengali",Arial,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.16);transition:opacity .35s,transform .35s}
+.rz-ann{position:fixed;left:50%;bottom:18px;transform:translate(-50%,24px);opacity:0;z-index:2147483000;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);padding:10px 12px 10px 16px;border-radius:999px;background:#0f3d36;color:#fff;font:600 14px/1.3 "Baloo Da 2","Hind Siliguri","Segoe UI",Arial,sans-serif;box-shadow:0 12px 32px rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.16);transition:opacity .35s,transform .35s}
 .rz-ann.on{opacity:1;transform:translate(-50%,0)}
 .rz-ann a{background:#d4a72c;color:#0f3d36;font-weight:800;text-decoration:none;padding:7px 14px;border-radius:999px;white-space:nowrap}
 .rz-ann button{appearance:none;border:0;background:transparent;color:rgba(255,255,255,.75);font-size:18px;line-height:1;cursor:pointer;padding:4px 6px}
@@ -3278,7 +3254,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       const bnText = JSON.stringify([cfg.rows, cfg.pre, cfg.last]);
       if (/[\u0980-\u09FF]/.test(bnText) && document.fonts && document.fonts.load) {
         const ld = [];
-        [400, 700].forEach(w => ld.push(document.fonts.load(w + ' 11px "RzBnTable"', '\u0986\u0995'), document.fonts.load(w + ' 11px "Baloo Da 2"', '\u09E6\u09E7\u09E8')));
+        [400, 700].forEach(w => ld.push(document.fonts.load(w + ' 11px "Hind Siliguri"', '\u0986\u0995'), document.fonts.load(w + ' 11px "Baloo Da 2"', '\u09E6\u09E7\u09E8')));
         Promise.race([Promise.all(ld), new Promise(r => setTimeout(r, 3000))]).then(go, go);
       } else go();
     }
@@ -6808,7 +6784,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       const W = 1240, H = 1754, NAVY = '#1f4e79', GOLD = '#d4a72c', MUTED = '#57606a';
       canvas.width = W; canvas.height = H;
       const g = canvas.getContext('2d');
-      const FONT = '"NotoBnWeb", "Segoe UI", "Noto Sans Bengali", Arial, sans-serif';
+      const FONT = '"Baloo Da 2","Hind Siliguri", "Segoe UI", Arial, sans-serif';
       g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
       g.textAlign = 'center'; g.textBaseline = 'alphabetic';
       const fitText = (txt, maxW, size, weight) => {         // shrink a single line until it fits
@@ -11013,7 +10989,7 @@ body.dark-mode .dcu-fab>button{color:#0e1218}
 #rgceHub .fact b{font-weight:600;font-size:15px}
 @keyframes rhrv{to{opacity:1;transform:none}}
 #rgceHub,#rgceSv{--rh-navy:#0f2d4a;--rh-navy2:#1f4e79;--rh-gold:#d4a72c;--rh-ink:#142234;--rh-muted:#5b6776;--rh-line:#dde5ee;--rh-sh:0 10px 30px rgba(15,45,74,.10);--rh-ease:cubic-bezier(.22,.8,.26,1)}
-#rgceHub{display:block;margin:20px auto 0;max-width:1320px;width:calc(100% - 40px);font-family:"NotoBnWeb","Segoe UI","Noto Sans Bengali",Arial,sans-serif;line-height:1.55;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#rgceHub{display:block;margin:20px auto 0;max-width:1320px;width:calc(100% - 40px);font-family:"Baloo Da 2","Hind Siliguri","Segoe UI",Arial,sans-serif;line-height:1.55;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html[data-dcu-view="customers"] #rgceHub{display:none}
 #rgceHub *{box-sizing:border-box}
 #rgceHub .in{position:relative;padding:44px 32px 40px}
@@ -11041,7 +11017,7 @@ html:not([data-reg-style="classic"]) #customerRegisterPanel{
 --w-line:#000; --w-soft:#bfbfbf; --w-head:#f2f2f2; --w-blue:#2b579a;
 background:#fff; color:#000; border:1px solid var(--w-soft);
 border-radius:0; box-shadow:none;
-font-family:Calibri,Carlito,'NotoBnWeb','Segoe UI',Arial,sans-serif; font-size:11pt; line-height:1.25;
+font-family:Calibri,Carlito,'Baloo Da 2','Hind Siliguri','Segoe UI',Arial,sans-serif; font-size:11pt; line-height:1.25;
 }
 html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel{ --w-line:#d0d0d0; --w-soft:#555; --w-head:#2b2b2b; --w-blue:#8ab4f8; background:#1e1e1e; color:#e8e8e8; }
 html:not([data-reg-style="classic"]) #customerRegisterPanel .panel-header{
@@ -11131,7 +11107,7 @@ html:not([data-reg-style="classic"]) #customerRegisterPanel .pagination-pages bu
 html:not([data-reg-style="classic"]) #customerRegisterPanel .pagination-pages button.active{ background:var(--w-blue); color:#fff; border-color:var(--w-blue); }
 html:not([data-reg-style="classic"]) body.dark-mode #customerRegisterPanel .pagination-pages button{ background:#2b2b2b; color:#e8e8e8; }
 html:not([data-reg-style="classic"]) #customerRegisterPanel .pagination-row .text-muted{ color:inherit; font-size:10.5pt!important; font-weight:400!important; }
-html[lang="bn"]:not([data-reg-style="classic"]) #customerRegisterPanel{ font-family:'NotoBnWeb',Calibri,Carlito,'Segoe UI',Arial,sans-serif; }
+html[lang="bn"]:not([data-reg-style="classic"]) #customerRegisterPanel{ font-family:'Baloo Da 2','Hind Siliguri',Calibri,Carlito,'Segoe UI',Arial,sans-serif; }
 html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note-row{padding:8px 16px 10px;border-top:1px solid var(--w-soft)}
 html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note{display:flex;align-items:center;gap:6px;font-size:10.5pt;color:#595959}
 html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-ico{height:20px;width:auto;flex:none}
@@ -11588,8 +11564,8 @@ html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note-row{padding
   /* ================= letterpad rendering (same paper as the app's own letterpad) ================= */
   async function renderLetterpad(n){
     var W=1240,H=1754,NAVY='#1f4e79',GOLD='#d4a72c',MUTED='#57606a',INK='#1f2328';
-    var FONT='"NotoBnWeb","Segoe UI","Noto Sans Bengali","Nirmala UI",Arial,sans-serif';
-    try{ if(D.fonts&&D.fonts.load){ await D.fonts.load('500 30px NotoBnWeb',n.title+n.body); await D.fonts.ready; } }catch(e){}
+    var FONT='"Baloo Da 2","Hind Siliguri","Segoe UI","Nirmala UI",Arial,sans-serif';
+    try{ if(D.fonts&&D.fonts.load){ await D.fonts.load('500 30px "Baloo Da 2","Hind Siliguri"',n.title+n.body); await D.fonts.ready; } }catch(e){}
     var pages=[];
     function fit(g,txt,maxW,size,weight){ var sz=size; g.font=weight+' '+sz+'px '+FONT; while(g.measureText(txt).width>maxW&&sz>16){ sz-=2; g.font=weight+' '+sz+'px '+FONT; } }
     function wrap(g,text,maxW){
@@ -11962,12 +11938,12 @@ html:not([data-reg-style="classic"]) #customerRegisterPanel .wd-note-row{padding
     if(!slip) return;
     var go=function(){ drawSlip(cb); };
     var bn=!/^[\x20-\x7E]*$/.test(String(slip.nm)+String(slip.ad));
-    if(bn&&document.fonts&&document.fonts.load){ document.fonts.load('600 30px NotoBnWeb','\u0985 A0').then(go,go); } else go();
+    if(bn&&document.fonts&&document.fonts.load){ document.fonts.load('600 30px "Baloo Da 2","Hind Siliguri"','\u0985 A0').then(go,go); } else go();
   }
   function drawSlip(cb){
     if(!slip) return;
     var W=1240,H=1754,c=document.createElement('canvas'); c.width=W; c.height=H; var g=c.getContext('2d');
-    var INK='#000',MUTED='#555',SOFT='#f2f2f2',F='"NotoBnWeb","Segoe UI","Noto Sans Bengali",Arial,sans-serif';
+    var INK='#000',MUTED='#555',SOFT='#f2f2f2',F='"Baloo Da 2","Hind Siliguri","Segoe UI",Arial,sans-serif';
     function T(t,x,y,size,col,wt,al){ g.font=(wt||400)+' '+size+'px '+F; g.fillStyle=col; g.textAlign=al||'left'; g.textBaseline='alphabetic'; g.fillText(t,x,y); }
     g.fillStyle='#fff'; g.fillRect(0,0,W,H);
     var M=100, now=new Date(), pad=function(n){return ('0'+n).slice(-2);}, ph=slip.ph||'';
