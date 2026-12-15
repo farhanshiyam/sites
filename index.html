@@ -55,6 +55,20 @@
         face('noto-sans-bengali-latin-ext-wght-normal.woff2', 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF') +
         face('noto-sans-bengali-bengali-wght-normal.woff2', 'U+0951-0952,U+0964-0965,U+0980-09FE,U+200C-200D,U+20B9,U+25CC');
       document.head.appendChild(fs);
+      /* print-page tables: Bangla letters = Hind Siliguri, Bangla digits = Baloo Da 2 (digits only). The files sit in the fonts2/ folder of the app (Quicksand-Bold.woff2 stays in the app folder).
+         Hind Siliguri is registered under its own family name, limited to Bangla characters, so English text and numbers keep the current font. */
+      var ab = window.__APP_BASE || '', bnR = 'U+0964-0965,U+0980-09FE,U+200C-200D,U+25CC';
+      var pf = document.createElement('style');
+      pf.id = 'rgce-bn-print-font';
+      pf.textContent = [['Regular', 400], ['Medium', 500], ['SemiBold', 600], ['Bold', 700]].map(function (w) {
+        return '@font-face{font-family:"RzBnTable";font-style:normal;font-weight:' + w[1] + ';font-display:swap;src:url("' + ab + 'fonts2/HindSiliguri-' + w[0] + '.woff2") format("woff2");unicode-range:' + bnR + '}';
+      }).join('') + '@font-face{font-family:"Baloo Da 2";font-style:normal;font-weight:400 800;font-display:swap;src:url("' + ab + 'fonts2/BalooDa2-Digits.woff2") format("woff2");unicode-range:U+09E6-09EF}';
+      document.head.appendChild(pf);
+      window.addEventListener('load', function () {           // quietly load the print-table fonts in the background, so every print/invoice page is measured with the real font
+        setTimeout(function () {
+          try { [400, 700].forEach(function (w) { document.fonts.load(w + ' 11px "RzBnTable"', '\u0986\u0995'); document.fonts.load(w + ' 11px "Baloo Da 2"', '\u09E6\u09E7\u09E8'); }); } catch (e) {}
+        }, 2500);
+      });
       var pl0 = document.createElement('link');               // Latin letters and digits are used on every screen: download them first
       pl0.rel = 'preload'; pl0.as = 'font'; pl0.type = 'font/woff2'; pl0.crossOrigin = 'anonymous';
       pl0.href = fb + 'noto-sans-bengali-latin-wght-normal.woff2';
@@ -1128,6 +1142,7 @@ font-family: 'NotoBnWeb','Segoe UI','Helvetica Neue',Arial,sans-serif;
 font-size: 11px; line-height: 1.35; color: #000; background: #fff;
 }
 .auto-page .ap-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.auto-page table th, .auto-page table td { font-family: 'Baloo Da 2','RzBnTable','NotoBnWeb','Segoe UI','Helvetica Neue',Arial,sans-serif; }
 .auto-page .ap-header {
 display: flex; justify-content: space-between; align-items: flex-start;
 gap: 14px; padding-bottom: 4px; border-bottom: 1.5px solid #000;
@@ -3258,7 +3273,14 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       cfg.last = (cfg.last || '') + footerQR;
 
       const refMeta = (cfg.meta || []).find(m => m && m[0] === 'Ref');
-      triggerPrint(printBuild(cfg), makePrintFileName(cfg.title, refMeta ? refMeta[1] : ''));
+      const go = () => triggerPrint(printBuild(cfg), makePrintFileName(cfg.title, refMeta ? refMeta[1] : ''));
+      /* Bangla in the table: wait (max 3 s) for Hind Siliguri / Baloo Da 2, so rows are measured and paged with the real font */
+      const bnText = JSON.stringify([cfg.rows, cfg.pre, cfg.last]);
+      if (/[\u0980-\u09FF]/.test(bnText) && document.fonts && document.fonts.load) {
+        const ld = [];
+        [400, 700].forEach(w => ld.push(document.fonts.load(w + ' 11px "RzBnTable"', '\u0986\u0995'), document.fonts.load(w + ' 11px "Baloo Da 2"', '\u09E6\u09E7\u09E8')));
+        Promise.race([Promise.all(ld), new Promise(r => setTimeout(r, 3000))]).then(go, go);
+      } else go();
     }
 
     const PRINT_BRAND = `<div style="display:flex;align-items:center;gap:9px"><img src="${window.RZ_ICON || ''}" alt="" style="height:42px;width:42px;border-radius:9px;display:block;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact" onerror="this.remove()"><div><div class="ap-brand">Roza Gift Corner &amp; Electric</div><div class="ap-brand-meta">${SHOP_INFO.address}<br>Phone: ${SHOP_INFO.phone}</div></div></div>`;
@@ -6323,7 +6345,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           { h: 'Paid Amount', w: 17, a: 'center', ha: 'center' },
           { h: 'Current Due', w: 17, a: 'center', ha: 'center' }
         ],
-        rows: filteredCustomers.map((c, i) => [i + 1, `<strong>${escapeHtml(c.name)}</strong>`, escapeHtml(c.address || ''), escapeHtml(c.source || ''), `<span style="font-size:14px;line-height:1">${formatMoneyOrZero(c.due || 0)}</span>` + (getStatus(c) === 'Hidden Due' ? ' <span style="font-size:8px">(Hidden)</span>' : ''), '', '']),
+        rows: filteredCustomers.map((c, i) => [i + 1, `<strong>${escapeHtml(c.name)}</strong>`, escapeHtml(c.address || ''), escapeHtml(c.source || ''), getStatus(c) === 'Hidden Due' ? '' : `<span style="font-size:14px;line-height:1">${formatMoneyOrZero(c.due || 0)}</span>`, '', '']),   /* hidden-due customers: Total Due cell left blank so it can be filled by hand */
         last: rgceBlankTotals('Manual Collection Sheet', false)
       };
       printReportWithQR(cfg, { reportUrl: buildLiveReportUrl('manual_collection') });
@@ -7798,7 +7820,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
               { h: 'Paid Amount', w: 17, a: 'center', ha: 'center' },
               { h: 'Current Due', w: 17, a: 'center', ha: 'center' }
             ],
-            rows: list.map((c, i) => [i + 1, `<strong>${escHSafe(c.name)}</strong>`, escHSafe(c.address || ''), escHSafe(c.source || ''), money(c.due || 0), '', '']),
+            rows: list.map((c, i) => [i + 1, `<strong>${escHSafe(c.name)}</strong>`, escHSafe(c.address || ''), escHSafe(c.source || ''), ((c.due || 0) === 0 && (c.paid || 0) === 0) ? '' : money(c.due || 0), '', '']),   /* hidden-due customers (due 0 and paid 0): Total Due cell left blank */
             last: rgceBlankTotals('Manual Collection Sheet', true) + rgceConfBox()
           };
         } else if (reportType === 'transaction_statement') {
