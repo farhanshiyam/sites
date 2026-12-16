@@ -2065,7 +2065,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         <div class="sidebar-group" style="--n:3"><div class="sidebar-section-title">Reports &amp; Data</div>
         <div class="sidebar-item" data-action="summaryReport"><i class="fas fa-file-alt"></i><span class="sidebar-label">Summary Report</span></div>
         <div class="sidebar-item" data-action="printReport"><i class="fas fa-print"></i><span class="sidebar-label">Print Report</span></div>
-        <div class="sidebar-item" data-action="manualReport"><i class="fas fa-file"></i><span class="sidebar-label">Manual Report</span></div>
+        <div class="sidebar-item" data-action="collectionSheet"><i class="fas fa-file"></i><span class="sidebar-label">Collection Sheet</span></div>
         </div>
         <div class="sidebar-group" style="--n:4"><div class="sidebar-section-title">Sync &amp; Backup</div>
         <div class="sidebar-item" data-action="googleSheets"><i class="fas fa-table"></i><span class="sidebar-label">Customer Data Sheet</span></div>
@@ -2369,7 +2369,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           </div>
           <div class="filter-actions">
             <button class="btn btn-sm btn-outline" id="printFilteredBtn"><i class="fas fa-print"></i> Print Filtered</button>
-            <button class="btn btn-sm btn-outline" id="manualReportBtn"><i class="fas fa-file"></i> Manual Report</button>
+            <button class="btn btn-sm btn-outline" id="collectionSheetBtn"><i class="fas fa-file"></i> Collection Sheet</button>
           </div>
         </div>
         <div class="table-wrapper">
@@ -3029,8 +3029,10 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     /* ===== Online report privacy: only the Summary Report may show total amounts ===== */
     const RGCE_CONF_MSG = 'Total amounts are confidential and protected from public disclosure.';
     // Totals table with labels but BLANK amount cells (print: plain; online: inline-styled).
+    /* the Collection Sheet was called "Manual Collection Sheet" before: online copies saved earlier still carry the old title */
+    function rgceIsCollectionTitle(t) { return t === 'Collection Sheet' || t === 'Manual Collection Sheet'; }
     function rgceBlankTotals(title, online) {
-      const labels = title === 'Manual Collection Sheet' ? ['Total Due'] : ['Total Due', 'Total Paid Amount', 'Total Current Due'];
+      const labels = rgceIsCollectionTitle(title) ? ['Total Due'] : ['Total Due', 'Total Paid Amount', 'Total Current Due'];
       if (!online) {
         return '<table class="ap-totals">' + labels.map((l, i) => `<tr${i === labels.length - 1 ? ' class="grand"' : ''}><td>${l}</td><td>&nbsp;</td></tr>`).join('') + '</table>';
       }
@@ -3046,7 +3048,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     function rgceConfidentialCfg(cfg) {
       cfg = cfg || {};
       const title = String(cfg.title || '').trim();
-      if (title !== 'Customer Report' && title !== 'Manual Collection Sheet') return cfg;
+      if (title !== 'Customer Report' && !rgceIsCollectionTitle(title)) return cfg;
       // online: labels stay, amount cells blank, plus the confidentiality line
       return Object.assign({}, cfg, { last: rgceBlankTotals(title, true) + rgceConfBox() });
     }
@@ -3339,7 +3341,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         </div>
         ${last ? (last === 'c' && cfg.lastCompact ? cfg.lastCompact : (cfg.last || '')) : `<div class="ap-notes center">Continued on next page — totals appear on the final page.</div>`}
         ${last && cfg.savings ? `<div class="ap-savings">${cfg.savings}</div>` : ''}
-        <div class="ap-footer"><strong>Thank you for your business.</strong><br>${cfg.footer || 'Computer-generated document. No signature required.'}<div class="ap-pw">Powered by <strong>Farhan Tanzid Shiyam</strong></div>${cfg.title === 'Manual Collection Sheet' && window.RZ_VERSION ? `<span class="ap-ver">${window.RZ_VERSION}</span>` : ''}</div>
+        <div class="ap-footer"><strong>Thank you for your business.</strong><br>${cfg.footer || 'Computer-generated document. No signature required.'}<div class="ap-pw">Powered by <strong>Farhan Tanzid Shiyam</strong></div>${rgceIsCollectionTitle(cfg.title) && window.RZ_VERSION ? `<span class="ap-ver">${window.RZ_VERSION}</span>` : ''}</div>
       </div></div>`;
     }
 
@@ -6333,11 +6335,11 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       };
     }
 
-    function rgceBuildManualReport() {
+    function rgceBuildCollectionSheet() {
       applyFilters();
 
       const cfg = {
-        title: 'Manual Collection Sheet',
+        title: 'Collection Sheet',
         meta: [['Date', new Date().toLocaleDateString('en-GB')], ['Records', filteredCustomers.length]],
         pre: '<div class="ap-notes">Fill the “Paid Amount” and “Current Due” columns by hand.</div>',
         section: 'Collection List',
@@ -6352,15 +6354,15 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           { h: 'Current Due', w: 17, a: 'center', ha: 'center' }
         ],
         rows: filteredCustomers.map((c, i) => [i + 1, `<strong>${escapeHtml(c.name)}</strong>`, escapeHtml(c.address || ''), escapeHtml(c.source || ''), getStatus(c) === 'Hidden Due' ? '' : `<span style="font-size:14px;line-height:1">${formatMoneyOrZero(c.due || 0)}</span>`, '', '']),   /* hidden-due customers: Total Due cell left blank so it can be filled by hand */
-        last: rgceBlankTotals('Manual Collection Sheet', false)
+        last: rgceBlankTotals('Collection Sheet', false)
       };
       return { cfg, opts: { reportUrl: buildLiveReportUrl('manual_collection') } };
     }
 
-    /* ===== REPORT PREVIEW: "Print Report" and "Manual Report" first show the report pages in a modal; the Print button inside it opens the print dialog ===== */
+    /* ===== REPORT PREVIEW: "Print Report" and "Collection Sheet" first show the report pages in a modal; the Print button inside it opens the print dialog ===== */
     const RGCE_REPORT_KINDS = {
       customer: { slug: 'print-report', name: 'Customer Report', btn: 'Print Report', build: () => rgceBuildCustomerReport() },
-      manual: { slug: 'manual-report', name: 'Manual Collection Sheet', btn: 'Print Manual Report', build: () => rgceBuildManualReport() }
+      collection: { slug: 'collection-sheet', name: 'Collection Sheet', btn: 'Print Collection Sheet', build: () => rgceBuildCollectionSheet() }
     };
     function openReportPreview(kind) {
       const K = RGCE_REPORT_KINDS[kind]; if (!K) return;
@@ -6402,7 +6404,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       } catch (e) { console.warn('report preview failed', e); info.textContent = 'The preview could not be built, but you can still print.'; pbtn.disabled = false; }
     }
     function printFilteredReport() { openReportPreview('customer'); }   // sidebar "Print Report" and the "Print Filtered" button
-    function printManualReport() { openReportPreview('manual'); }        // sidebar "Manual Report" and the Manual Report button in the filter section
+    function printCollectionSheet() { openReportPreview('collection'); }        // sidebar "Collection Sheet" and the Collection Sheet button in the filter section
 
     /* ============================================================
        INVOICE SYSTEM
@@ -7857,9 +7859,9 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
           };
         } else if (reportType === 'manual_collection') {
           const list = liveCustomers.slice();
-          titleLabel = 'Manual Collection Sheet';
+          titleLabel = 'Collection Sheet';
           cfg = {
-            title: 'Manual Collection Sheet',
+            title: 'Collection Sheet',
             meta: [['Date', new Date().toLocaleDateString('en-GB')], ['Records', list.length]],
             pre: '<div class="ap-notes">Fill the “Paid Amount” and “Current Due” columns by hand.</div>',
             section: 'Collection List',
@@ -7874,7 +7876,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
               { h: 'Current Due', w: 17, a: 'center', ha: 'center' }
             ],
             rows: list.map((c, i) => [i + 1, `<strong>${escHSafe(c.name)}</strong>`, escHSafe(c.address || ''), escHSafe(c.source || ''), ((c.due || 0) === 0 && (c.paid || 0) === 0) ? '' : money(c.due || 0), '', '']),   /* hidden-due customers (due 0 and paid 0): Total Due cell left blank */
-            last: rgceBlankTotals('Manual Collection Sheet', true) + rgceConfBox()
+            last: rgceBlankTotals('Collection Sheet', true) + rgceConfBox()
           };
         } else if (reportType === 'transaction_statement') {
           const list = [];
@@ -8152,7 +8154,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       showToast, triggerPrint, saveData, renderTable, refreshAddressFilter,
       openModal, closeModal, openPreviewModal, openPaymentModal, openEditModal,
       openDeleteModal, openPrintPreview, printReceipt, printHistory,
-      printFilteredReport, printManualReport, openTransactionTracking,
+      printFilteredReport, printCollectionSheet, openTransactionTracking,
       renderTxnStats, renderTxnTable, printTransactionStatement,
       syncToGoogleSheets, pullFromGoogleSheets, sendTelegramBackup,
       updateTelegramStatus, openBackupRestoreModal, openTelegramSetup,
@@ -8855,7 +8857,7 @@ function tsRefresh() {
         case 'liveStats': if (!currentUser) openLiveStats(); else promptPassword('Enter password for Live Stats', ADMIN_PASSWORDS.summaryAccess, openLiveStats); break;
         case 'summaryReport': if (!currentUser) openSummaryReport(); else promptPassword('Enter password for Summary Report', ADMIN_PASSWORDS.summaryAccess, openSummaryReport); break;
         case 'printReport': printFilteredReport(); break;
-        case 'manualReport': printManualReport(); break;
+        case 'collectionSheet': printCollectionSheet(); break;
         case 'backupRestore': openBackupRestoreModal(); break;
         case 'telegramBackup': openTelegramSetup(); break;
         case 'whatsapp': if (window.__rgceGoView) window.__rgceGoView('whatsapp'); break;
@@ -8958,17 +8960,18 @@ function tsRefresh() {
     var RGCE_ROUTER_ON = !!(window.history && history.pushState) && /^https?:$/.test(location.protocol) && !RGCE_IS_PUBLIC_VIEW;
     var RGCE_SLUGS = {            // sidebar action  ->  URL name
       transactionTracking: 'transactions', advancedFilter: 'filter', liveStats: 'live-stats',
-      summaryReport: 'summary-report', printReport: 'print-report', manualReport: 'manual-report', backupRestore: 'backup',
+      summaryReport: 'summary-report', printReport: 'print-report', collectionSheet: 'collection-sheet', backupRestore: 'backup',
       telegramBackup: 'telegram-backup', googleSheets: 'google-sheets', createInvoice: 'invoice',
       allInvoices: 'invoices',
       shopDetails: 'shop-details',
       developerInfo: 'developer', help: 'help'
     };
-    var RGCE_MODAL_ACTIONS = ['transactionTracking', 'liveStats', 'summaryReport', 'printReport', 'manualReport', 'backupRestore',
+    var RGCE_MODAL_ACTIONS = ['transactionTracking', 'liveStats', 'summaryReport', 'printReport', 'collectionSheet', 'backupRestore',
       'telegramBackup', 'googleSheets', 'allInvoices',
       'shopDetails', 'developerInfo', 'help'];
     var RGCE_SLUG_TO_ACTION = {};
     Object.keys(RGCE_SLUGS).forEach(function (a) { RGCE_SLUG_TO_ACTION[RGCE_SLUGS[a]] = a; });
+    RGCE_SLUG_TO_ACTION['manual-report'] = 'collectionSheet';   // old /manual-report links
     RGCE_SLUG_TO_ACTION['live-charts'] = 'summaryReport';   // old /live-charts links open the merged Summary Report + charts modal
 
     var rgceModalPath = '', rgcePanelPath = '', rgceActual = '';
@@ -9380,8 +9383,8 @@ function tsRefresh() {
       const pfBtn = document.getElementById('printFilteredBtn');
       if (pfBtn) pfBtn.addEventListener('click', printFilteredReport);
 
-      const mrBtn = document.getElementById('manualReportBtn');
-      if (mrBtn) mrBtn.addEventListener('click', printManualReport);
+      const csBtn = document.getElementById('collectionSheetBtn');
+      if (csBtn) csBtn.addEventListener('click', printCollectionSheet);
 
       document.querySelectorAll('#customerTable th[data-sort]').forEach(th => {
         th.addEventListener('click', () => {
@@ -10639,7 +10642,7 @@ background: var(--panel-alt); color: var(--text); font-family: inherit; font-siz
     'Save Customer':'কাস্টমার সংরক্ষণ','Save Changes':'পরিবর্তন সংরক্ষণ','Save Payment':'পেমেন্ট সংরক্ষণ','Save Invoice':'ইনভয়েস সংরক্ষণ','Save Without Printing':'প্রিন্ট ছাড়া সংরক্ষণ','Save & Print':'সংরক্ষণ ও প্রিন্ট','Cancel':'বাতিল','Close':'বন্ধ','Close Form':'ফর্ম বন্ধ','Back':'পিছনে','Back to Edit':'সম্পাদনায় ফিরুন','Edit':'এডিট','Delete':'ডিলিট','Pay':'পে','Print':'প্রিন্ট','View':'দেখুন','Download':'ডাউনলোড','Restore':'রিস্টোর','Submit':'জমা দিন','Select All':'সব নির্বাচন','Clear Filters':'ফিল্টার মুছুন','Clear Amounts':'টাকা মুছুন','Clear Note':'নোট মুছুন','Reload Preview':'প্রিভিউ রিলোড',
     'Customer Preview':'কাস্টমার প্রিভিউ','Customer Information':'কাস্টমারের তথ্য','Customer Register':'কাস্টমার রেজিস্টার','All Customers':'সব কাস্টমার','Delete Customer':'কাস্টমার ডিলিট','Delete Invoice':'ইনভয়েস ডিলিট','Receive Payment':'পেমেন্ট গ্রহণ','Payment':'পেমেন্ট','Payment History':'পেমেন্টের ইতিহাস','Payment Method':'পেমেন্ট পদ্ধতি','Payment Note':'পেমেন্টের নোট','Payment Received':'পেমেন্ট প্রাপ্ত','Payments Received':'প্রাপ্ত পেমেন্ট','Paid Amount':'পরিশোধিত টাকা','Paid via':'পরিশোধ মাধ্যম','Due Added':'বাকি যোগ','Due added':'বাকি যোগ','Adjustment':'সমন্বয়','Adjustments':'সমন্বয়','Edit Adjustment':'সমন্বয় এডিট','Increase':'বৃদ্ধি','Decrease':'হ্রাস','Cash':'নগদ','Card':'কার্ড','bKash':'বিকাশ','Nagad':'নগদ (Nagad)','Other':'অন্যান্য','Amount':'টাকার পরিমাণ','Amount in Words':'কথায় টাকা','Date':'তারিখ','Date Added':'যোগের তারিখ','Time':'সময়','Type':'ধরন','History':'ইতিহাস','Details':'বিবরণ','Description':'বিবরণ','Category':'বিভাগ','Method':'পদ্ধতি','Method:':'পদ্ধতি:',
     'Invoice':'ইনভয়েস','INVOICE':'ইনভয়েস','Invoice #':'ইনভয়েস নং','Invoice Number':'ইনভয়েস নম্বর','Invoice Date':'ইনভয়েসের তারিখ','Invoice Preview – ':'ইনভয়েস প্রিভিউ – ','Preview Invoice — ':'ইনভয়েস প্রিভিউ — ','New Invoice':'নতুন ইনভয়েস','Line Items':'আইটেম তালিকা','Add Item':'আইটেম যোগ','Add Row':'সারি যোগ','Item':'আইটেম','Item Description':'আইটেমের বিবরণ','Qty':'পরিমাণ','Unit Price':'একক দাম','Price':'দাম','Bill To':'বিল প্রাপক','Issued By':'প্রদানকারী','Thank you for your business.':'আপনার ব্যবসার জন্য ধন্যবাদ।','Invoice Verification':'ইনভয়েস যাচাই','Invoice deleted.':'ইনভয়েস ডিলিট হয়েছে।','Invoice not found.':'ইনভয়েস পাওয়া যায়নি।','No invoices found.':'কোনো ইনভয়েস পাওয়া যায়নি।',
-    'Print Preview – ':'প্রিন্ট প্রিভিউ – ','Print Filtered':'ফিল্টার করা প্রিন্ট','Print Statement':'স্টেটমেন্ট প্রিন্ট','Print Summary':'সারসংক্ষেপ প্রিন্ট','Choose a print format:':'প্রিন্টের ধরন বেছে নিন:','📄 Customer Copy':'📄 কাস্টমার কপি','🏪 Store Copy':'🏪 স্টোর কপি','Manual Report':'ম্যানুয়াল রিপোর্ট','Report':'রিপোর্ট','Live Report':'লাইভ রিপোর্ট','Print failed.':'প্রিন্ট ব্যর্থ হয়েছে।',
+    'Print Preview – ':'প্রিন্ট প্রিভিউ – ','Print Filtered':'ফিল্টার করা প্রিন্ট','Print Statement':'স্টেটমেন্ট প্রিন্ট','Print Summary':'সারসংক্ষেপ প্রিন্ট','Choose a print format:':'প্রিন্টের ধরন বেছে নিন:','📄 Customer Copy':'📄 কাস্টমার কপি','🏪 Store Copy':'🏪 স্টোর কপি','Collection Sheet':'কালেকশন শিট','Report':'রিপোর্ট','Live Report':'লাইভ রিপোর্ট','Print failed.':'প্রিন্ট ব্যর্থ হয়েছে।',
     'Range':'সময়সীমা','Last 6 months':'গত ৬ মাস','Last 12 months':'গত ১২ মাস','● Live':'● লাইভ','Top 5 outstanding customers':'শীর্ষ ৫ বকেয়া কাস্টমার','No outstanding amounts.':'কোনো বকেয়া নেই।','Charts use recorded transaction history.':'চার্টে রেকর্ড করা লেনদেনের ইতিহাস ব্যবহৃত হয়েছে।',
     'Filters applied:':'প্রয়োগ করা ফিল্টার:','Filters cleared.':'ফিল্টার মুছে ফেলা হয়েছে।','From':'থেকে','To':'পর্যন্ত','All':'সব','All Status':'সব অবস্থা','All Types':'সব ধরন','All types':'সব ধরন','— Select —':'— বাছাই করুন —','Search name, action, details…':'নাম, অ্যাকশন, বিবরণ খুঁজুন…','Name, phone, note...':'নাম, ফোন, নোট...','Invoice #, customer name, phone...':'ইনভয়েস নং, কাস্টমারের নাম, ফোন...','Type or select customer...':'কাস্টমার লিখুন বা বাছাই করুন...','Type product name…':'পণ্যের নাম লিখুন…','Any special instructions or terms...':'বিশেষ নির্দেশনা বা শর্ত...',
     'Page size:':'পেজ সাইজ:','Page:':'পেজ:','Showing 0 to 0 of 0 customers':'০ জন কাস্টমারের মধ্যে ০ থেকে ০ দেখানো হচ্ছে',
