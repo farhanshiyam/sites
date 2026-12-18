@@ -4783,6 +4783,32 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     window.__cloudSchedule = cloudSchedule;
     window.__updateCloudBadge = updateCloudBadge;
 
+    /* ===== Sheet sync history =====
+       Every Google Sheet update / ledger send of this app is also written to the server (app_settings/sheet_sync_main, owner only),
+       so the Admin panel can show when this app last updated each sheet. Entries are collected for 3 seconds and written together. */
+    var rgceSL = { buf: [], t: null };
+    function rgceSyncLog(kind, entry) {
+      try { entry.by = rgceDeviceInfo().name; rgceSL.buf.push({ kind: kind, e: entry }); clearTimeout(rgceSL.t); rgceSL.t = setTimeout(rgceSyncLogFlush, 3000); } catch (e) {}
+    }
+    async function rgceSyncLogFlush() {
+      var items = rgceSL.buf.splice(0);
+      if (!items.length || !currentUser || !window.FB || typeof window.FB.runTransaction !== 'function') return;
+      var m = { customer: [], txn: [] };
+      items.forEach(function (it) { var a = m[it.kind], l = a[a.length - 1], e = it.e; if (e.ok && l && l.ok) { l.n = (l.n || 0) + (e.n || 0); l.at = e.at; l.items = (l.items || []).concat(e.items || []).slice(0, 3); } else a.push(Object.assign({}, e)); });
+      try {
+        var ref = window.FB.doc(window.FB.db, 'app_settings', 'sheet_sync_main');
+        await window.FB.runTransaction(window.FB.db, async function (tx) {
+          var sn = await tx.get(ref), d = sn.exists() ? sn.data() : {}, up = { updatedAt: window.FB.serverTimestamp() };
+          ['customer', 'txn'].forEach(function (k) {
+            if (!m[k].length) return;
+            var keep = (Array.isArray(d[k]) ? d[k] : []).filter(function (x) { return !m[k].some(function (y) { return y.at === x.at; }); });
+            up[k] = m[k].map(function (x) { return JSON.parse(JSON.stringify(x)); }).reverse().concat(keep).slice(0, 12);
+          });
+          tx.set(ref, up, { merge: true });
+        });
+      } catch (e) { console.warn('sheet sync log', e); }
+    }
+
     async function syncToGoogleSheets(silent = false, customersOverride = null) {
       if (!rgceRequireLogin(silent)) return false;
       if (!APPS_SCRIPT_URL) { if (!silent) showToast('Google Sheets not configured.', 'error'); return false; }
@@ -4823,6 +4849,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         if (!response.ok) throw new Error('HTTP ' + response.status);
         let _sj; try { _sj = JSON.parse(await response.text()); } catch (e) { throw new Error('Sheet returned invalid response'); }
         if (!_sj.success) throw new Error(_sj.error || 'Sheet update failed');
+        rgceSyncLog('customer', { ok: true, at: Date.now(), n: sheetData.length });
         const now = new Date();
         localStorage.setItem(LAST_SYNC_KEY, now.toISOString());
         lastSyncTime = now;
@@ -4831,6 +4858,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         return true;
       } catch (error) {
         console.error('Sync error:', error);
+        rgceSyncLog('customer', { ok: false, at: Date.now(), msg: String((error && error.message) || error).slice(0, 140) });
         if (statusEl) statusEl.textContent = originalText;
         if (!silent) showToast('Sync failed: ' + error.message, 'error');
         return false;
@@ -5112,9 +5140,11 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = JSON.parse(await res.text());
         if (!json.success) throw new Error(json.error || 'Push failed');
+        rgceSyncLog('txn', { ok: true, at: Date.now(), n: 1, items: [{ c: record.CustomerName || '', t: record.Type || '', a: Number(record.Amount) || 0 }] });
         return true;
       } catch (err) {
         console.error('Txn push error:', err);
+        rgceSyncLog('txn', { ok: false, at: Date.now(), msg: String((err && err.message) || err).slice(0, 140) });
         if (!silent) showToast('Sheet push failed: ' + err.message, 'error');
         return false;
       }
@@ -5133,9 +5163,11 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = JSON.parse(await res.text());
         if (!json.success) throw new Error(json.error || 'Batch push failed');
+        rgceSyncLog('txn', { ok: true, at: Date.now(), n: records.length, items: records.slice(0, 3).map(function (x) { return { c: x.CustomerName || '', t: x.Type || '', a: Number(x.Amount) || 0 }; }) });
         return true;
       } catch (err) {
         console.error('Txn batch push error:', err);
+        rgceSyncLog('txn', { ok: false, at: Date.now(), msg: String((err && err.message) || err).slice(0, 140) });
         if (!silent) showToast('Batch push failed: ' + err.message, 'error');
         return false;
       }
