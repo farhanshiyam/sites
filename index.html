@@ -8465,7 +8465,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     function tsLeft(ms) { const m = Math.max(0, Math.ceil(ms / 60000)); return m >= 60 ? tsD(Math.floor(m / 60)) + tsT('h ', ' ঘ ') + tsD(m % 60) + tsT('m', ' মি') : tsD(m) + tsT(' min', ' মিনিট'); }
     /* server copy: app_settings/timed_source (one document shared by the main, admin and add-customer apps; the local copy is only a cache) */
 const TS_CACHE = 'rz_ts_doc';
-let TSX = null, tsUnsub = null, tsRetryAt = 0, tsLive = false, tsErr = '';
+let TSX = null, tsUnsub = null, tsRetryAt = 0, tsLive = false, tsErr = '', tsFails = 0, tsBusy = false;
 function tsNorm(d) { return d && typeof d === 'object' ? { source: String(d.source || ''), min: +d.min || 0, exp: +d.exp || 0, rev: +d.rev || 0, by: String(d.by || ''), cleared: !!d.cleared, dismissedRev: +d.dismissedRev || 0 } : null; }
 TSX = tsNorm(tsRead(TS_CACHE));
 function tsCache() { try { if (TSX) localStorage.setItem(TS_CACHE, JSON.stringify(TSX)); else localStorage.removeItem(TS_CACHE); } catch (e) {} }
@@ -8475,22 +8475,30 @@ function tsRemote(data, merge) { try { if (tsReady()) return tsSet(tsRef(), data
 function tsDismissBanner() { if (tsBannerInfo()) { TSX.dismissedRev = TSX.rev; tsCache(); tsRemote({ dismissedRev: TSX.rev }, true); } tsRefresh(); }
 function tsSave(src, min) { const rev = Date.now(); TSX = { source: src, min: min, exp: rev + min * 60000, rev: rev, by: tsWho(), cleared: false, dismissedRev: 0 }; tsCache(); tsRemote(TSX, false); tsRefresh(); }
 function tsClear() { TSX = { source: '', min: 0, exp: 0, rev: Date.now(), by: tsWho(), cleared: true, dismissedRev: 0 }; tsCache(); tsRemote(TSX, false); tsRefresh(); }
+/* A failed listen is retried quickly (3 s, 6 s, 12 s, 30 s, then every minute), and the red warning only appears after 3 failures in a row, so a short hiccup right after opening the app shows nothing. */
+function tsFail(e) { console.warn('timed source listen', e && e.code); tsUnsub = null; tsFails++; tsRetryAt = Date.now() + [3000, 6000, 12000, 30000, 60000][Math.min(tsFails, 5) - 1]; tsErr = (e && e.code) || 'error'; tsLive = false; tsRefresh(); }
 function tsSync() {
   const ok = tsReady();
-  if (ok && !tsUnsub && Date.now() >= tsRetryAt) {
-    try { tsUnsub = tsListen(snap => { if (snap.metadata.hasPendingWrites) return; TSX = snap.exists() ? tsNorm(snap.data()) : null; tsLive = !snap.metadata.fromCache; tsErr = ''; tsCache(); tsRefresh(); }, e => { console.warn('timed source listen', e && e.code); tsUnsub = null; tsRetryAt = Date.now() + 60000; tsErr = (e && e.code) || 'error'; tsLive = false; tsRefresh(); }); }
-    catch (e) { tsUnsub = null; tsRetryAt = Date.now() + 60000; tsErr = (e && e.code) || 'error'; }
+  if (ok && !tsUnsub && !tsBusy && Date.now() >= tsRetryAt) {
+    tsBusy = true;
+    const u = window.FB.auth.currentUser;
+    Promise.resolve(u && u.getIdToken ? u.getIdToken(tsFails > 0) : 0).catch(() => 0).then(() => {   // a valid sign-in token is fetched first (a fresh one after a failure)
+      tsBusy = false;
+      if (!tsReady() || tsUnsub) return;
+      try { tsUnsub = tsListen(snap => { if (snap.metadata.hasPendingWrites) return; TSX = snap.exists() ? tsNorm(snap.data()) : null; tsLive = !snap.metadata.fromCache; tsErr = ''; tsFails = 0; tsCache(); tsRefresh(); }, tsFail); }
+      catch (e) { tsFail(e); }
+    });
   } else if (!ok && tsUnsub) { try { tsUnsub(); } catch (e) {} tsUnsub = null; }
 }
 function tsTick() { tsSync(); tsRefresh(); }
 function tsWarn() {
   let wb = document.getElementById('rzTsWarn');
-  if (tsErr) {
+  if (tsErr && tsFails >= 3) {
     const m = tsT('Timed source is not syncing with the other apps (' + tsErr + '). Publish the latest Firestore rules, upload all three latest files, then reload.', 'টাইমড সোর্স অন্য অ্যাপের সাথে সিঙ্ক হচ্ছে না (' + tsErr + ')। সর্বশেষ Firestore রুলস Publish করুন, তিনটা সর্বশেষ ফাইল আপলোড করুন, তারপর রিলোড দিন।');
     if (!wb) { wb = document.createElement('div'); wb.id = 'rzTsWarn'; wb.setAttribute('role', 'alert'); document.body.insertBefore(wb, document.body.firstChild); }
     if (wb.textContent !== m) wb.textContent = m;
   } else if (wb) wb.remove();
-  const st = document.getElementById('tsStatus'); if (st && tsErr) st.textContent += ' · ' + tsT('not synced', 'সিঙ্ক হচ্ছে না');
+  const st = document.getElementById('tsStatus'); if (st && tsErr && tsFails >= 3) st.textContent += ' · ' + tsT('not synced', 'সিঙ্ক হচ্ছে না');
 }
 function tsWho() { return rzWho(); }
 function tsReady() { return !!(window.FB && window.FB.auth && window.FB.auth.currentUser && window.FB.isAllowedUser(window.FB.auth.currentUser)); }
