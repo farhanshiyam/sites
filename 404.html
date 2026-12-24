@@ -2472,7 +2472,7 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       <button type="button" data-l="bn">বাংলা</button>
       <button type="button" data-l="en">English</button>
     </div>
-    <div class="ft-bottom" data-no-bn><a class="admin-link" id="adminPanelLink" href="#" style="text-decoration:none" tabindex="-1" aria-hidden="true" draggable="false">Admin Panel</a><div id="rzVersion" class="no-translate" data-no-bn></div></div>
+    <div class="ft-bottom" data-no-bn><div id="rzVersion" class="no-translate" data-no-bn></div></div>
 <script>
 (function(){
   /* version = upload date + time of this file, so it changes by itself with every update */
@@ -2628,7 +2628,6 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
       summaryAccess: "admin"
     };
     /* Address of the separate Admin site (same domain, different folder/repo). Change here only. */
-    const RGCE_ADMIN_URL = "https://farhanshiyam.github.io/rgce-admin/";
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbw_7U4RMPHBxJIDxayIjzSwDT5tIJbFRVW1Uzx8qmkbKTxEOfu39Mptw1c-FFqhrUkAPg/exec";
     const SPREADSHEET_ID = "1LA-AbQ24BmmTqOk9We4zTC_RdsgX4oZCct-_nu8b1j8";
     const SHEET_PREVIEW_URL = "https://docs.google.com/spreadsheets/d/1LA-AbQ24BmmTqOk9We4zTC_RdsgX4oZCct-_nu8b1j8/preview?rm=minimal&widget=true&headers=false&single=true";
@@ -9512,9 +9511,6 @@ function tsRefresh() {
         refreshFromCloud();
       });
 
-      const adminLink = document.getElementById('adminPanelLink');
-      if (adminLink) adminLink.setAttribute('href', RGCE_ADMIN_URL);
-
       setInterval(() => {
         const el = document.getElementById('liveTimeBadge');
         if (el) el.textContent = new Date().toLocaleTimeString();
@@ -11007,10 +11003,7 @@ html[lang="bn"] .footer-legal-col::before{content:"আইনি"}
 .dcu-foot-toggles{gap:2px;padding:3px;border:1px solid rgba(255,255,255,.22);border-radius:999px;justify-self:end;align-self:center;flex-wrap:nowrap}
 .dcu-foot-toggles button{border:0;min-height:32px;padding:0 14px;color:var(--footer-text);transition:background-color .15s ease,color .15s ease}
 .dcu-foot-toggles button.on{background:rgba(255,255,255,.14);color:var(--gold)}
-.ft-bottom{grid-area:admin;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.14);padding-top:12px}
-.ft-bottom .admin-link{display:inline-block;min-width:130px;min-height:28px;padding:0;font-size:13px;text-align:left;color:transparent!important;background:none!important;text-decoration:none!important;cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none!important}
-.ft-bottom .admin-link:hover,.ft-bottom .admin-link:focus,.ft-bottom .admin-link:active{color:transparent!important;background:none!important;text-decoration:none!important;outline:none!important}
-.ft-bottom .admin-link i{visibility:hidden}
+.ft-bottom{grid-area:admin;display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.14);padding-top:12px}
 #rzVersion{font-size:12px;font-weight:400;letter-spacing:.3px;color:#8a95a1;padding:0;text-align:right}
 @media(max-width:820px){.dcu-foot-toggles{justify-self:start}}
 .dcu-systools{grid-area:tools;border-top:1px solid rgba(255,255,255,.18);padding-top:14px}
@@ -13382,7 +13375,6 @@ html body.dark-mode .rzy-mu,html body.dark-mode .rzy-sub,html body.dark-mode #rh
 html body.dark-mode #authOverlay .auth-divider{color:#a9b4c0}
 html body.dark-mode #authLoginBtn,html body.dark-mode .modal-header,html body.dark-mode .fbm-head{background:#2b6a99!important}
 html body.dark-mode #waSendBtn{color:#05301a}
-html body.dark-mode #adminPanelLink{color:#9ca7b3}
 </style>
 <style id="rz-wa-card">
 .rzy-help{display:flex;align-items:center;gap:10px;margin:6px 0 12px;font-size:14px;font-weight:600;color:#5a6877}
