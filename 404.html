@@ -2475,9 +2475,9 @@ html[data-dcu-view="terms"] #rgceHub,html[data-dcu-view="terms"] .official-heade
     <div class="ft-bottom" data-no-bn><div id="rzVersion" class="no-translate" data-no-bn></div></div>
 <script>
 (function(){
-  /* version = upload date + time of this file, so it changes by itself with every update */
+  /* version = year, month letter (A=Jan ... L=Dec), date, then A/P + 12-hour time of the upload, e.g. v26L22-P0250; changes by itself with every update */
   var d=new Date(document.lastModified), p=function(n){return (n<10?'0':'')+n};
-  if(!isNaN(d)) { window.RZ_VERSION='v'+d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes()); document.getElementById('rzVersion').textContent=window.RZ_VERSION; }
+  if(!isNaN(d)) { var h=d.getHours(); window.RZ_VERSION='v'+String(d.getFullYear()).slice(-2)+'ABCDEFGHIJKL'.charAt(d.getMonth())+p(d.getDate())+'-'+(h>=12?'P':'A')+p(h%12||12)+p(d.getMinutes()); document.getElementById('rzVersion').textContent=window.RZ_VERSION; }
 })();
 </script>
 </footer>
